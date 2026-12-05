@@ -21,8 +21,8 @@
 /* Application Version -------------------------------------------------------*/
 ////////////////////////////////////////////////////////////////////////////////
 
-const uint8_t kVersionMajor                         = 0x02;  // v2.09: freeze fixes (I2C recovery, timeouts, crash restart)
-const uint8_t kVersionMinor                         = 0x09;  // also sets the SD package version (make_fw_package.py)
+const uint8_t kVersionMajor                         = 0x02;  // v2.10: DRUM SYNTH (ten drum models on SYNTH layers)
+const uint8_t kVersionMinor                         = 10;    // also sets the SD package version (make_fw_package.py)
 
 ////////////////////////////////////////////////////////////////////////////////
 /* Application Address -------------------------------------------------------*/
@@ -1390,10 +1390,22 @@ typedef enum {
     ENC_ARP_CHORD                                   = 0x9C,
     ENC_ARP_GATE                                    = 0x9D,
 
+    // DRUM SYNTH (v2.10): the DRUM and SHAPE pages of a SYNTH layer whose WAVE is a drum
+    ENC_DRUM_TUNE                                   = 0x9E,
+    ENC_DRUM_DECAY                                  = 0x9F,
+    ENC_DRUM_TONE                                   = 0xA0,
+    ENC_DRUM_SNAP                                   = 0xA1,
+    ENC_DRUM_A                                      = 0xA2,  // header = the model's own name for it
+    ENC_DRUM_B                                      = 0xA3,
+    ENC_DRUM_C                                      = 0xA4,
+    ENC_DRUM_VARIANCE                               = 0xA5,
+    ENC_DRUM_CHOKE                                  = 0xA6,
+    ENC_DRUM_ACCENT                                 = 0xA7,
+
     // Must equal the number of rows before the trailing NONE row in kEncoderFuncDataLibrary,
     // which is indexed by EncoderFunc value. Never stored on SD (only the global map is
     // persisted, and it is range-checked against kMaxEncoderGlobalFunction).
-    ENC_FNC_NONE                                    = 0x9E
+    ENC_FNC_NONE                                    = 0xA8
 } EncoderFunc;
 
 const EncoderFunc encoderLocalFunction[][8] = {
@@ -1623,6 +1635,16 @@ constexpr EncoderFuncData kEncoderFuncDataLibrary[] = {
     {ENC_ARP_OCTAVES,         ENC_RES_S, "OCTAVES   ", "ARP   ", "   ", false},
     {ENC_ARP_CHORD,           ENC_RES_S, "CHORD     ", "ARP   ", "   ", false},
     {ENC_ARP_GATE,            ENC_RES_F, "GATE      ", "ARP   ", "  %", false},
+    {ENC_DRUM_TUNE,           ENC_RES_F, "TUNE      ", "DRUM  ", "   ", false},
+    {ENC_DRUM_DECAY,          ENC_RES_F, "DECAY     ", "DRUM  ", "  %", false},
+    {ENC_DRUM_TONE,           ENC_RES_F, "TONE      ", "DRUM  ", "  %", false},
+    {ENC_DRUM_SNAP,           ENC_RES_F, "SNAP      ", "DRUM  ", "  %", false},
+    {ENC_DRUM_A,              ENC_RES_F, "SHAPE A   ", "DRUM  ", "  %", false},
+    {ENC_DRUM_B,              ENC_RES_F, "SHAPE B   ", "DRUM  ", "  %", false},
+    {ENC_DRUM_C,              ENC_RES_F, "SHAPE C   ", "DRUM  ", "  %", false},
+    {ENC_DRUM_VARIANCE,       ENC_RES_F, "VARIANCE  ", "DRUM  ", "  %", false},
+    {ENC_DRUM_CHOKE,          ENC_RES_S, "CHOKE     ", "DRUM  ", "   ", false},
+    {ENC_DRUM_ACCENT,         ENC_RES_F, "ACCENT    ", "DRUM  ", "  %", false},
 
     // Row for ENC_FNC_NONE itself, so lookups with function == ENC_FNC_NONE stay in bounds.
     {ENC_FNC_NONE,            ENC_RES_F, "----------", "      ", "   ", true}
@@ -1690,6 +1712,13 @@ const EncoderFunc kEncoderSynthFunction[SYNTH_PAGE_COUNT][8] = {
     {ENC_SYNTH_ATTACK, ENC_SYNTH_AMP_DECAY, ENC_FNC_NONE, ENC_FNC_NONE, ENC_SYNTH_SUSTAIN, ENC_SYNTH_RELEASE, ENC_SYNTH_GATE, ENC_SYNTH_PAD_HOLD},
     {ENC_SYNTH_LFO_SHAPE, ENC_SYNTH_LFO_RATE, ENC_FNC_NONE, ENC_FNC_NONE, ENC_SYNTH_LFO_DEPTH, ENC_SYNTH_LFO_TARGET, ENC_SYNTH_LFO_RETRIG, ENC_FNC_NONE},
     {ENC_FNC_NONE, ENC_FNC_NONE, ENC_FNC_NONE, ENC_FNC_NONE, ENC_INST_2_EQ, ENC_INST_2_FILTER, ENC_INST_2_EFFECT, ENC_INST_2_REVERB}};
+
+// v2.10 DRUM SYNTH: with a drum WAVE the OSC page becomes the DRUM page and the MOD page the
+// SHAPE page (the other pages stay: FILTER with DRIVE, AMP (unused by drums), LFO, routing).
+const EncoderFunc kEncoderDrumFunction[2][8] = {
+    {ENC_SYNTH_WAVE, ENC_DRUM_TUNE, ENC_FNC_NONE, ENC_FNC_NONE, ENC_DRUM_DECAY, ENC_DRUM_TONE, ENC_DRUM_SNAP, ENC_INST_0_LEVEL},
+    {ENC_DRUM_A, ENC_DRUM_B, ENC_FNC_NONE, ENC_FNC_NONE, ENC_DRUM_C, ENC_DRUM_VARIANCE, ENC_DRUM_CHOKE, ENC_DRUM_ACCENT}};
+const char* const kDrumPageNames[2]                 = {"DRUM", "SHAPE"};
 
 const uint8_t kMinEncoderResolution                 = 0;
 const uint8_t kMaxEncoderResolution                 = 8;
@@ -7551,6 +7580,7 @@ const char kHoldFileRef[]                           = "HLD1";  // recorded hold 
 const char kHarmonyFileRef[]                        = "HRM1";  // FOLLOW + interval per layer, after the holds (v2.04)
 const char kSynthExtRef[]                           = "SYX1";  // v2.05: MOD page values (synth::packExt) after the other synth data
 const char kArpRef[]                                = "ARP1";  // v2.08: ARP page values per layer (Arpeggio.h), after SYX1
+const char kDrumExtRef[]                            = "SYD1";  // v2.10: drum values (synth::packDrum) per sound, after ARP1 / SYX1
 
 // layer_playBeat() flags from the sequencer (SLIDE, 303 style):
 const uint8_t kPlaySlideIn                          = 0x01;  // this beat slides in from the previous note

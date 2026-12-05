@@ -5,7 +5,7 @@ Moffe Edition is **unofficial community firmware** for the Drumboy Pro, based on
 is not affiliated with or endorsed by Randomwaves. This page collects everything that is new
 compared with the factory firmware: what each feature does and how to use it on the device.
 
-- **Current version:** v2.09 — download from the
+- **Current version:** v2.10 — download from the
   [latest release](https://github.com/daupuck/Drumboy-Pro-Moffe-Edition/releases/latest);
   how to install: [README → Install](README.md#install)
 - **User manual:** published by Randomwaves at [randomwaves.io](https://www.randomwaves.io) (it
@@ -27,8 +27,18 @@ compared with the factory firmware: what each feature does and how to use it on 
 > (v1.10); from v2.00, in its test builds: SYNTH layers, erasing on the EUCLID/NOTE pages, DETUNE,
 > SUB, NOISE, DRIVE, GLIDE, WAVE = SAMPLE and SLIDE; AUTOSAVE and resume (v2.01); names for
 > projects and drumkits (v2.02); song transpose (v2.03). **Not yet tested on a device:** the rest of v2.00 (presets,
-> random sounds, AMP and LFO pages, PAD HOLD, VISUALS, the new look), v2.04 (harmony layers), v2.05 (FM, pitch envelope, filter attack), v2.06 and v2.07 (the new visuals), v2.08 (MIDI keyboard, arpeggiator), v2.09 (freeze fixes). Each release says what has been tested on hardware;
+> random sounds, AMP and LFO pages, PAD HOLD, VISUALS, the new look), v2.04 (harmony layers), v2.05 (FM, pitch envelope, filter attack), v2.06 and v2.07 (the new visuals), v2.08 (MIDI keyboard, arpeggiator), v2.09 (freeze fixes), v2.10 (drum synth). Each release says what has been tested on hardware;
 > please report anything odd in [Issues](../../issues).
+
+## What's new in v2.10 – DRUM SYNTH
+
+| | New | What it means for you |
+|---|---|---|
+| 🥁 | **[Ten synthesized drums](#13-drum-synth--synthesized-drums-v210)** | KICK, SNARE, TOM, CLAP, HAT, CYMBAL, RIM, COWBELL, CONGA and ZAP on any SYNTH layer: no samples needed, every knob shapes the sound. Choose them with WAVE (after FM). |
+| 🎛️ | **[DRUM and SHAPE pages](#13-drum-synth--synthesized-drums-v210)** | TUNE, DECAY, TONE and SNAP for every drum, plus three knobs of its own (a kick has PUNCH, SWEEP TIME and DIRT; a clap SPREAD, HANDS and ROOM). The page draws the actual hit as you turn. |
+| ✨ | **[VARIANCE, CHOKE, ACCENT](#13-drum-synth--synthesized-drums-v210)** | Every hit a little different (no machine-gun hats), a closed hat that cuts the open hat, ghost notes that are softer *and* darker. |
+| 🎵 | **[Drums play notes](#13-drum-synth--synthesized-drums-v210)** | The NOTE page, harmony and the arpeggiator work on drum layers: tom fills, conga melodies, cowbell riffs. Filter, DRIVE and the LFO work too. |
+| 🎲 | **[22 drum presets, random drums](#13-drum-synth--synthesized-drums-v210)** | From BOOM BAP to TSSSSHH. Hold ADD for a random drum of the same kind, tap ADD for a variation. Saved in projects, drumkits and USER slots. |
 
 ## What's new in v2.09 – no more random freezes
 
@@ -809,6 +819,71 @@ It works with the transport stopped too: hold a key and play.
   SYNTH layer.
 - No sound at all? Check **MASTER MUTE** in the Mixer menu (select it and hold ADD to unmute).
 
+## 13. DRUM SYNTH – synthesized drums (v2.10)
+
+A SYNTH layer can be a **synthesized drum** instead of a melodic synth: no sample needed, and every
+part of the sound is a knob. There are ten models, and each one plays like its real counterpart
+(with a classic drum machine flavour).
+
+| Model | What it is | Its own knobs (SHAPE page) |
+|---|---|---|
+| **KICK** | Bass drum: a sine that drops in pitch | **PUNCH** how far the pitch drops (the "thump") · **SWEEP TIME** how fast · **DIRT** distortion |
+| **SNARE** | Drum tone + snare wires | **BODY** the drum tone · **WIRES** the rattle (louder and longer) · **RING** a second, out-of-tune tone |
+| **TOM** | Tom with pitch drop | **SWEEP** pitch drop (up to an octave: disco toms) · **SWEEP TIME** · **SKIN** skin noise |
+| **CLAP** | Hand clap: several quick hands, then the room | **SPREAD** time between the hands · **HANDS** 2 to 6 · **ROOM** the tail |
+| **HAT** | Hi-hat: six metal tones + noise | **METAL** metal vs noise · **RING** resonance · **SPREAD** detunes the metal (cheaper/dirtier) |
+| **CYMBAL** | Crash / ride | **METAL** · **BELL** a ride-bell ping · **SPREAD** |
+| **RIM** | Rim shot / clave / woodblock | **WOOD** a low knock · **RATTLE** noise · **DIRT** |
+| **COWBELL** | Two-tone analog cowbell | **CLANK** the loud start · **RING** resonance · **INTERVAL** between the two tones |
+| **CONGA** | Conga / bongo | **BEND** pitch dip or rise at the start · **SLAP** the hand slap · **OVERTONE** second membrane tone |
+| **ZAP** | Laser / sci-fi blip | **DEPTH** how far the pitch falls · **SPEED** · **GROWL** feedback FM |
+
+### Make a drum
+1. Select a layer and set **MODE** to **SYNTH** on the NOTE page (Layer Song), as for any synth.
+2. In the Layer Instrument menu go to the **OSC** page and turn **WAVE** (knob 1) past FM: KICK,
+   SNARE, TOM ... ZAP. The page turns into the **DRUM** page and the filter opens fully.
+3. Or go to the **SOUND** page: with a drum chosen, the PRESET knob steps through the **22 drum
+   presets** (a synth sound steps through the synth presets).
+
+### DRUM page (instead of OSC)
+| Knob | Name | What it does |
+|---|---|---|
+| 1 | **WAVE** | The model. Turning back below KICK makes it a synth again. A new model starts its SHAPE knobs from that model's defaults. |
+| 2 | **TUNE** | Pitch around the drum's natural tuning, ±24 semitones (shown in semitones). |
+| 5 | **DECAY** | How long it rings: from a tight closed hat to an open one, from a short kick to a long 808-style boom. |
+| 6 | **TONE** | Brightness: more harmonics on kicks and toms, brighter wires on a snare, a higher, sharper hat. |
+| 7 | **SNAP** | The click / crack at the very start. |
+| 8 | **LEVEL** | The layer level, as on the OSC page. |
+
+The display draws **one hit** of the drum, computed by the real sound engine, with its length in
+ms, so you can see what PUNCH, DECAY or HANDS do while you turn.
+
+### SHAPE page (instead of MOD)
+| Knob | Name | What it does |
+|---|---|---|
+| 1, 2, 5 | **A, B, C** | The model's own knobs (see the table above); their names change with the model. |
+| 6 | **VARIANCE** | Every hit slightly different in pitch, length, tone and level. 10–30 brings hats and snares to life; OFF is machine-exact. |
+| 7 | **CHOKE** | OFF or GROUP 1–4. A hit cuts every other drum layer of the same group (it fades in a few ms). Classic use: closed hat and open hat both in GROUP 1. |
+| 8 | **ACCENT** | How much softer hits are also darker and less snappy: a GHOST beat (velocity in Layer Song) or a gently played MIDI key. 0 = only quieter. |
+
+### The other pages
+- **FILTER:** works on drums too (a snare through a resonant band-pass, a kick through LP with
+  ENV AMT for a closing "dooo"). **DRIVE** distorts the drum.
+- **AMP:** not used by drums (they have their own envelopes; the length is DECAY). The page says so.
+- **LFO:** CUTOFF and LEVEL as usual; **PITCH** detunes the drum (wobbly toms, sirens).
+- **ADD** (hold) on the DRUM or SHAPE page: a **random drum** of the same model. **ADD** tap: a
+  variation. **CLEAR**: undo, as on the other synth pages.
+
+### Drums play notes
+The beat's note tunes the drum: on the **NOTE** page (Layer Song) the pads play the drum in the
+layer's scale, and melodies, harmony layers and the **ARP** page work as for a melodic synth –
+tom fills, conga patterns, cowbell riffs, a zapping arpeggio. With no notes set, the drum plays at
+its TUNE.
+
+### Saved
+The drum settings are saved with the project, in drumkits and in USER slots. Firmware older than
+v2.10 doesn't know the drums and plays such a layer as a plain SAW synth.
+
 ---
 
 ## Improvements and fixes
@@ -859,6 +934,8 @@ It works with the transport stopped too: hold a key and play.
 | **v2.01** | **AUTOSAVE** (File menu, knob 5) and **RESUME LAST SESSION?** at power-on; **crash-safe saving** for projects and drumkits; the File menu starts at the current project's slot. |
 | **v2.02** | **Names** for projects and drumkits: shown in LOAD / SAVE / CLEAR, edited with knobs 6–7, or rolled at random with knob 8. |
 | **v2.03** | Song mode **TRANSPOSE** per chain step (ADD + knob 7 in the Rhythm menu): melody layers move along their scale, drums stay. |
+| **v2.10** | **DRUM SYNTH**: ten synthesized drums on SYNTH layers (KICK, SNARE, TOM, CLAP, HAT, CYMBAL, RIM, COWBELL, CONGA, ZAP), DRUM + SHAPE pages, VARIANCE, CHOKE, ACCENT, drums play notes, 22 drum presets, random drums and variations. |
+| **v2.09** | **Freeze fixes**: the button / audio-chip bus recovers, no endless waits, crashes and hangs restart the device and show a code. |
 | **v2.08** | **MIDI keyboard** plays the selected TONE / SYNTH layer (in key, velocity, held, recorded); **ARP page** in Layer Song: arpeggiator with 5 modes, 5 rates, 1–3 octaves, 5 chords, GATE; MIDI in understands running status and velocity-0 note offs. |
 | **v2.07** | **VISUALS** batch 2: GEISS (feedback plasma), MILK TUNNEL, ROBOT DJ, DISCO CROWD, PIANO ROLL, KEY WHEEL – 20 styles. |
 | **v2.06** | **VISUALS** line-up: CLASSIC, SUPERSCOPE, MOUTH, EYEBALLS, SPEAKER, DEMO SCENE, SUNSET DRIVE, STEP GRID (16 styles); themes WINAMP and C64 (9); AUTO (ADD) and INFO (CLEAR). |

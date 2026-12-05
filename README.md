@@ -23,6 +23,20 @@ rolled back to the factory firmware the same way.
 > SD card first** and keep the factory firmware for rolling back. Modifying the firmware may affect
 > your warranty with Randomwaves.
 
+## 🥁 New in v2.10: DRUM SYNTH
+
+- **Ten synthesized drums** on any SYNTH layer: KICK, SNARE, TOM, CLAP, HAT, CYMBAL, RIM, COWBELL,
+  CONGA and ZAP. Pick them with WAVE (after FM): the OSC page becomes the **DRUM** page (TUNE,
+  DECAY, TONE, SNAP) and the MOD page the **SHAPE** page with each drum's own knobs (PUNCH, WIRES,
+  METAL, HANDS, BEND...).
+- **Alive and playable:** VARIANCE makes every hit a little different, CHOKE lets a closed hat cut
+  the open hat, ACCENT makes ghost notes softer and darker, and the NOTE page plays tom and conga
+  melodies. Filter, DRIVE and the layer LFO work on drums too. The page draws the actual hit.
+- **22 drum presets** (TSST, TSSSSHH, DOOF DOOF, MORE BELL...), random drums (hold ADD) and
+  variations (tap ADD). Saved in projects, drumkits and USER slots.
+
+→ **[How to use it](MOFFE-EDITION.md#13-drum-synth--synthesized-drums-v210)**
+
 ## 🧯 New in v2.09: no more random freezes
 
 - Fixes the bugs behind the device sometimes **freezing** (pads and buttons dead, or the whole
@@ -159,7 +173,8 @@ the **[CHANGELOG](CHANGELOG.md)**, and each published version has its firmware f
 
 | Version | Highlights |
 |---|---|
-| **v2.09** (latest) | Freeze fixes: button/codec bus recovery, no endless waits, crashes and hangs restart the device and say so |
+| **v2.10** (latest) | DRUM SYNTH: ten synthesized drums on SYNTH layers (DRUM + SHAPE pages, VARIANCE, CHOKE, ACCENT), 22 drum presets, random drums |
+| v2.09 | Freeze fixes: button/codec bus recovery, no endless waits, crashes and hangs restart the device and say so |
 | v2.08 | MIDI keyboard plays the melody layers (in key, velocity, held, recorded) · ARP page: arpeggiator · better MIDI in |
 | v2.07 | VISUALS batch 2: GEISS, MILK TUNNEL, ROBOT DJ, DISCO CROWD, PIANO ROLL, KEY WHEEL (20 styles) |
 | v2.06 | 16 VISUALS incl. CLASSIC, MOUTH, EYEBALLS, SPEAKER, DEMO SCENE, SUNSET DRIVE, SUPERSCOPE, STEP GRID · AUTO + INFO · WINAMP and C64 themes |

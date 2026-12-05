@@ -3,6 +3,41 @@
 Application firmware versions (`kVersionMajor.kVersionMinor` in the app's `Global.h`; the
 SD-card package is named after it). Rolling back = installing an older package.
 
+## v2.10
+
+DRUM SYNTH: ten synthesized drum models on SYNTH layers. `kVersionMinor` 10; the package is
+`Drumboy_Pro_Fw_Moffe_02_10.bin`. Inspired by the drum engines of the official firmware V1.10
+(KICK, SNARE, TOM, HAT, CLAP), written from scratch for the Moffe synth voice and extended.
+
+- **`Global/DrumVoice.h`** (new, host-tested in `Tests/test_drum_voice.cpp`): KICK, SNARE, TOM,
+  CLAP, HAT, CYMBAL, RIM, COWBELL, CONGA, ZAP. Per hit: sine bodies with pitch sweep and TONE
+  waveshaping, noise through state-variable filters, six-square metal bank (classic hat/cymbal
+  ratios, SPREAD detunes them), clap bursts + room tail, a click transient (SNAP). Everything
+  knob-dependent is computed at the trigger; per sample a few oscillators, one-multiply
+  envelopes and at most two SVFs. Retrigger declick (old output fades over ~1 ms).
+- **Shared knobs for every model:** TUNE (+-24 semitones, 0.48 per step), DECAY, TONE, SNAP; three
+  model knobs A/B/C with the model's own names (PUNCH, WIRES, METAL...); VARIANCE (random
+  pitch/decay/tone/level per hit), CHOKE (groups 1-4, a hit fades the other drum layers of the
+  group in a few ms; done in `processAudioLayer()` when a voice starts) and ACCENT (a GHOST beat or
+  soft MIDI key is darker and less snappy).
+- **Synth integration** (`SynthVoice.h`): WAVE values `kDrumFirst..` after FM (`synth::isDrum`).
+  `render()` has a drum path that replaces the oscillators and the AMP envelope (the hit always
+  rings to its end; the gate only drives MIDI Note Off) but keeps the ladder filter + its
+  envelope, DRIVE and the layer LFO (PITCH scales the drum, LEVEL, CUTOFF). The beat's note tunes
+  the drum (ratio to C4), so the NOTE page, harmony and the arpeggiator work on drums.
+- **Pages:** with a drum WAVE the OSC page becomes **DRUM** (WAVE, TUNE, DECAY, TONE, SNAP, LEVEL)
+  and the MOD page **SHAPE** (A, B, C, VARIANCE, CHOKE, ACCENT) via `Controller::synthFunctionAt()`
+  and `kEncoderDrumFunction`. Both show one hit drawn by the real engine (`lcd_drawDrumGraph`, at a
+  reduced rate, ~20k samples). Entering the drums opens the filter (`drumNeutral`); changing the
+  model loads its A/B/C defaults. The AMP page says drums ignore it.
+- **22 drum presets** (alphabetical, after the synth presets); the PRESET knob steps through the
+  family of the current sound (drums or synth sounds, also USER slots). ADD hold on a drum page =
+  random drum of the same model (`randomDrum`), ADD tap = variation that keeps the model.
+- **Files:** drum values (10 bytes per sound, `synth::packDrum`) in a new "SYD1" block after ARP1
+  in the project's `.rwn`, after SYX1 in drumkits and in `SynthUser.rws`. Older firmware stops
+  before it (and plays a drum WAVE as SAW).
+- New encoder functions `ENC_DRUM_*` (0x9E-0xA7); `ENC_FNC_NONE` = 0xA8.
+
 ## v2.09
 
 Freeze fixes: the device could stop responding at random. `kVersionMinor` 9; the package is

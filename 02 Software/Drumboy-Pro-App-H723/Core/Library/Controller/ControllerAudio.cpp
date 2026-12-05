@@ -583,6 +583,16 @@ void Controller::processAudioLayer() {
                 synthPendingFlag[i] = false;
                 synth::start(voice, synthPending[i]);
                 io.midi.txTriggerNoteOn[i] = true;
+                // v2.10 CHOKE: a drum hit silences the other drum layers of its group (closed hat
+                // cuts the open hat). They die away in a few ms, so it never clicks.
+                const synth::Params& sp = layerLibrary[i].synth;
+                if (synth::isDrum(sp.wave) && (sp.drum.choke > 0)) {
+                    for (uint8_t j = 0; j < kLayerLibrarySize; j++) {
+                        if ((j == i) || (layerLibrary[j].toneMode != tone::kModeSynth)) continue;
+                        const synth::Params& other = layerLibrary[j].synth;
+                        if (synth::isDrum(other.wave) && (other.drum.choke == sp.drum.choke) && synthVoice[j].active) synthVoice[j].drum.choked = true;
+                    }
+                }
             }
             if (synthReleasePending[i]) {
                 // PAD HOLD: the pad was released, so the held note goes into its RELEASE now.

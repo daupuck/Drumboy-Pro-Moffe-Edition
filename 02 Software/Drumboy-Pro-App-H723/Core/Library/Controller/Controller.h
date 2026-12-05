@@ -1175,6 +1175,8 @@ class Controller {
     bool synthLayerSelected() const;             // the selected layer is a SYNTH layer
     bool synthInstPageActive() const;            // Layer Inst menu showing a SYNTH layer's pages
     uint8_t layerInstPage() const;               // SYNTH: the shown SynthPage (row of kEncoderSynthFunction)
+    EncoderFunc synthFunctionAt(uint8_t page_, uint8_t slot_) const;  // knob of a synth page (v2.10: DRUM/SHAPE for drums)
+    bool selectedIsDrum() const;                 // v2.10: the selected layer's synth sound is a drum
     void synth_playBeat(uint8_t layerNum_, float fillVolMultiplier_, int8_t note_, uint16_t lengthIntervals_, uint8_t beatFlags_);
     void note_setSlide(bool slide_);             // NOTE page: ADD + UP / DOWN on the selected beat
     void synth_change(EncoderFunc function_, bool up_);
@@ -1279,6 +1281,7 @@ class Controller {
     void lcd_drawSynthAmpGraph();
     void lcd_drawSynthLfoGraph();
     void lcd_drawSynthModGraph();                        // v2.05 MOD page
+    void lcd_drawDrumGraph(uint8_t page_);               // v2.10 DRUM / SHAPE pages: the hit, drawn from the real engine
     void lcd_updateSynthLfoCursor();                     // main loop: the moving position on the LFO page
     int16_t synthLfoCursorX = -1;
     uint32_t synthLfoCursorTick = 0;

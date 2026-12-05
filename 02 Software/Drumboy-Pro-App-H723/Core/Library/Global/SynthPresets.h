@@ -61,6 +61,42 @@ constexpr Params withFilterAttack(Params p, uint8_t attack) {
     return p;
 }
 
+// v2.10 DRUM SYNTH: a drum model with its knobs (DRUM page: tune, decay, tone, snap; SHAPE page:
+// a, b, c, variance, choke, accent) and the filter wide open. drive: the FILTER page DRIVE.
+constexpr Params makeDrum(uint8_t model, uint8_t tune, uint8_t decay, uint8_t tone, uint8_t snap, uint8_t a, uint8_t b, uint8_t c,
+                          uint8_t variance, uint8_t accent, uint8_t choke, uint8_t drive) {
+    Params p{};
+    p.wave = static_cast<uint8_t>(kDrumFirst + model);
+    p.cutoff = 100;
+    p.resonance = 0;
+    p.envAmount = 0;
+    p.drive = drive;
+    p.drum.tune = tune;
+    p.drum.decay = decay;
+    p.drum.tone = tone;
+    p.drum.snap = snap;
+    p.drum.a = a;
+    p.drum.b = b;
+    p.drum.c = c;
+    p.drum.variance = variance;
+    p.drum.accent = accent;
+    p.drum.choke = choke;
+    return p;
+}
+
+// The filter and drive settings a sound gets when its WAVE turns into a drum (open filter, no
+// filter envelope, LFO and pitch envelope off), keeping the drum knobs.
+constexpr Params drumNeutral(Params p) {
+    p.cutoff = 100;
+    p.resonance = 0;
+    p.envAmount = 0;
+    p.filterType = kLowPass24;
+    p.drive = 0;
+    p.lfoDepth = 0;
+    p.pitchEnv = 0;
+    return p;
+}
+
 struct Preset {
     const char* name;
     Params params;
@@ -155,6 +191,32 @@ inline constexpr Preset kFactoryPresets[] = {
     {"ZAP ATTACK", withPitchEnv(makeParams(pSQR, 80, 40, 0, 30, 20, 20, 0, 0, 0, pLTRI, 5, 0, pCUT, 0, 0, 30, 0, 20, pLP24), 100, 18)}, // laser zap (pitch envelope)
     {"ZEN PLUCK",  makeParams(pSAW, 30, 35, 80, 20, 50, 20, 20, 0, 0, pLTRI, 5, 0, pCUT, 0, 5, 40, 0, 40, pLP24)},       // soft synth pluck
     {"ZOMBIE",     makeParams(pSAW, 30, 50, 20, 40, 100, 60, 90, 30, 30, pLSIN, 8, 30, pPIT, 0, 60, 60, 80, 70, pLP24)}, // groaning undead pad
+
+    // DRUM SYNTH (v2.10), alphabetical. The PRESET knob shows these while the layer's WAVE is a
+    // drum, and the synth sounds above otherwise.
+    //                     model            tun dec ton snp   a   b   c var acc chk drv
+    {"APPLAUSE",   makeDrum(drum::kClap,    50, 70, 50, 40, 60, 80, 80, 25, 50, 0, 0)},   // big roomy clap
+    {"BONGO BOB",  makeDrum(drum::kConga,   70, 30, 40, 40, 40, 50, 35, 20, 60, 0, 0)},   // high bongo
+    {"BOOM BAP",   makeDrum(drum::kKick,    50, 45, 30, 50, 55, 30, 15,  5, 50, 0, 10)},  // punchy hip-hop kick
+    {"CLICK CLAK", makeDrum(drum::kRim,     55, 30, 60, 70, 70, 10,  0, 15, 50, 0, 0)},   // rim / clave knock
+    {"CONGA LINE", makeDrum(drum::kConga,   45, 50, 30, 30, 25, 30, 30, 20, 50, 0, 0)},   // low conga
+    {"CRACK BACK", makeDrum(drum::kSnare,   55, 35, 70, 75, 50, 70, 40, 10, 50, 0, 15)},  // tight bright snare
+    {"CRASH TEST", makeDrum(drum::kCymbal,  50, 75, 70, 40, 55, 10, 50, 10, 50, 2, 0)},   // crash cymbal
+    {"DISCO TOM",  makeDrum(drum::kTom,     50, 55, 20, 30, 90, 55, 10,  0, 50, 0, 0)},   // sweeping synth tom
+    {"DOOF DOOF",  makeDrum(drum::kKick,    52, 55, 45, 70, 75, 18, 45,  0, 50, 0, 30)},  // hard techno kick
+    {"HIGH FIVE",  makeDrum(drum::kClap,    60, 30, 65, 70, 25, 25, 15, 25, 50, 0, 0)},   // tight dry clap
+    {"LASER TAG",  makeDrum(drum::kZap,     70, 25, 20, 10, 75, 20,  0,  0, 50, 0, 0)},   // pew pew laser
+    {"MORE BELL",  makeDrum(drum::kCowbell, 50, 45, 50, 30, 50, 45, 46,  0, 50, 0, 0)},   // classic analog cowbell
+    {"PANCAKE",    makeDrum(drum::kSnare,   38, 50, 35, 40, 80, 50, 20,  5, 50, 0, 0)},   // fat low snare
+    {"RIDE ON",    makeDrum(drum::kCymbal,  55, 80, 55, 30, 70, 70, 10, 15, 50, 0, 0)},   // ride with bell
+    {"SIZZLER",    makeDrum(drum::kHat,     50, 30, 75, 30, 25, 20, 30, 30, 50, 1, 0)},   // noisy hat
+    {"SPACE BLIP", makeDrum(drum::kZap,     85, 15,  0,  0, 40, 10, 30,  0, 50, 0, 0)},   // short sci-fi blip
+    {"SUB MARINE", makeDrum(drum::kKick,    42, 88, 15, 25, 35, 45,  5,  0, 50, 0, 0)},   // long 808-style boom
+    {"THUD BUDDY", makeDrum(drum::kKick,    55, 25, 20, 40, 45, 20,  0,  0, 50, 0, 0)},   // short tight kick
+    {"TOM HANKS",  makeDrum(drum::kTom,     50, 45, 25, 30, 40, 35, 15, 15, 50, 0, 0)},   // mid tom
+    {"TRAP SNAP",  makeDrum(drum::kSnare,   70, 25, 80, 85, 30, 80, 20, 20, 50, 0, 0)},   // high snappy trap snare
+    {"TSSSSHH",    makeDrum(drum::kHat,     50, 72, 60, 35, 65, 30,  0, 20, 50, 1, 0)},   // open hat (choke group 1)
+    {"TSST",       makeDrum(drum::kHat,     50, 15, 60, 40, 65, 30,  0, 25, 50, 1, 0)},   // closed hat (choke group 1)
 };
 constexpr uint8_t kFactoryPresetCount = sizeof(kFactoryPresets) / sizeof(kFactoryPresets[0]);
 constexpr uint8_t kUserPresetCount = 16;  // USER 01..16, saved on the SD card
@@ -170,13 +232,11 @@ inline int16_t defaultPresetIndex() {
 // Same sound? Compares everything that is stored with a sound except PAD HOLD (a playing
 // setting that presets keep as they are).
 inline bool sameSound(const Params& a, const Params& b) {
-    uint8_t x[kPackedSize + kExtSize];
-    uint8_t y[kPackedSize + kExtSize];
-    pack(a, x);
-    pack(b, y);
-    packExt(a, x + kPackedSize);  // v2.05: the MOD page counts too
-    packExt(b, y + kPackedSize);
-    for (uint8_t i = 0; i < kPackedSize + kExtSize; i++) {
+    uint8_t x[kAllSize];
+    uint8_t y[kAllSize];
+    packAll(a, x);  // v2.05 MOD page and v2.10 drum values count too
+    packAll(b, y);
+    for (uint8_t i = 0; i < kAllSize; i++) {
         if ((i != 20) && (x[i] != y[i])) return false;  // 20 = padHold
     }
     return true;
@@ -337,9 +397,61 @@ inline Params randomSound(uint32_t& seed) {
     return sanitize(p);
 }
 
+// v2.10: a random drum of a model (kModelCount = any model), inside each model's useful ranges.
+// Keeps the filter open most of the time; sometimes a filter sweep or some drive for colour.
+inline Params randomDrum(uint32_t& seed, uint8_t model) {
+    if (model >= drum::kModelCount) model = static_cast<uint8_t>(soundRandom(seed) % drum::kModelCount);
+    Params p = drumNeutral(Params{});
+    p.wave = static_cast<uint8_t>(kDrumFirst + model);
+    drum::Settings& d = p.drum;
+    d.tune = randomBetween(seed, 30, 70);
+    d.tone = randomBetween(seed, 10, 90);
+    d.snap = randomBetween(seed, 10, 85);
+    d.a = randomBetween(seed, 5, 95);
+    d.b = randomBetween(seed, 5, 95);
+    d.c = randomBetween(seed, 0, 80);
+    d.variance = chance(seed, 50) ? randomBetween(seed, 5, 35) : 0;
+    d.accent = randomBetween(seed, 30, 80);
+    d.choke = 0;
+    switch (model) {
+        case drum::kKick: d.decay = randomBetween(seed, 25, 85); d.tune = randomBetween(seed, 38, 62); break;
+        case drum::kHat: d.decay = chance(seed, 65) ? randomBetween(seed, 5, 35) : randomBetween(seed, 55, 85); break;
+        case drum::kCymbal: d.decay = randomBetween(seed, 45, 90); break;
+        case drum::kRim: d.decay = randomBetween(seed, 15, 60); break;
+        case drum::kZap: d.decay = randomBetween(seed, 10, 50); d.tune = randomBetween(seed, 40, 90); break;
+        default: d.decay = randomBetween(seed, 20, 70); break;
+    }
+    if (chance(seed, 25)) p.drive = randomBetween(seed, 10, 50);
+    if (chance(seed, 15)) {  // a filter that closes after the hit
+        p.cutoff = randomBetween(seed, 40, 75);
+        p.envAmount = randomBetween(seed, 30, 70);
+        p.decay = randomBetween(seed, 10, 50);
+        p.resonance = randomBetween(seed, 0, 50);
+    }
+    return sanitize(p);
+}
+
 // A small variation: three of the continuous settings move 5..15 steps (clamped to 0..100), and
 // now and then the waveform changes. Returns how many settings changed.
 inline uint8_t mutateSound(Params& p, uint32_t& seed) {
+    if (isDrum(p.wave)) {  // v2.10: a drum moves its drum knobs (TUNE gently) and keeps its model
+        uint8_t* fields[8] = {&p.drum.tune, &p.drum.decay, &p.drum.tone, &p.drum.snap, &p.drum.a, &p.drum.b, &p.drum.c, &p.drive};
+        uint8_t changed = 0;
+        uint8_t used = 0;
+        for (uint8_t c = 0; c < 3; c++) {
+            uint8_t index = static_cast<uint8_t>(soundRandom(seed) % 8);
+            while (used & (1u << index)) index = static_cast<uint8_t>((index + 1) % 8);
+            used = static_cast<uint8_t>(used | (1u << index));
+            const int step = (index == 0) ? (2 + static_cast<int>(soundRandom(seed) % 5)) : (5 + static_cast<int>(soundRandom(seed) % 11));
+            int value = *fields[index] + ((soundRandom(seed) & 1u) ? step : -step);
+            if (value < 0) value = 0;
+            if (value > kMaxParam) value = kMaxParam;
+            if (value != *fields[index]) changed++;
+            *fields[index] = static_cast<uint8_t>(value);
+        }
+        p = sanitize(p);
+        return changed;
+    }
     // v2.05: an FM sound may also move its FM depth and decay.
     uint8_t* fields[14] = {&p.cutoff, &p.resonance, &p.envAmount, &p.decay, &p.drive, &p.detune, &p.sub,
                            &p.attack, &p.ampDecay, &p.sustain, &p.release, &p.lfoDepth, &p.fmAmount, &p.fmDecay};

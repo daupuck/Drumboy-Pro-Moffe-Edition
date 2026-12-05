@@ -594,7 +594,7 @@ void Controller::layerInst_menuUp() {
     // SYNTH layer: tabs whose knob is a synth setting (or empty) edit that instead; LEVEL, PITCH
     // and the routing page keep their normal handling below.
     if (synthInstPageActive() && (menuTab < 8)) {
-        const EncoderFunc f = kEncoderSynthFunction[layerInstPage()][menuTab];
+        const EncoderFunc f = synthFunctionAt(layerInstPage(), menuTab);
         if (f != encoderLocalFunction[menu][menuTab]) {
             synth_change(f, true);
             return;
@@ -714,7 +714,7 @@ void Controller::layerInst_menuDown() {
 
     // SYNTH layer: see layerInst_menuUp().
     if (synthInstPageActive() && (menuTab < 8)) {
-        const EncoderFunc f = kEncoderSynthFunction[layerInstPage()][menuTab];
+        const EncoderFunc f = synthFunctionAt(layerInstPage(), menuTab);
         if (f != encoderLocalFunction[menu][menuTab]) {
             synth_change(f, false);
             return;
@@ -2373,6 +2373,22 @@ uint8_t Controller::layerInstPage() const {
     return (menu == LAYER_INST_1_MENU) ? 1 : ((menu == LAYER_INST_2_MENU) ? 2 : 0);
 }
 
+bool Controller::selectedIsDrum() const {
+    return (selectedLayerNum != -1) && synth::isDrum(layerLibrary[selectedLayerNum].synth.wave);
+}
+
+EncoderFunc Controller::synthFunctionAt(uint8_t page_, uint8_t slot_) const {
+    /// @brief The knob function of a synth page (kEncoderSynthFunction). v2.10: a drum sound shows
+    /// the DRUM page instead of OSC and the SHAPE page instead of MOD (kEncoderDrumFunction).
+
+    if ((page_ >= SYNTH_PAGE_COUNT) || (slot_ >= 8)) return ENC_FNC_NONE;
+    if (selectedIsDrum()) {
+        if (page_ == SYNTH_PAGE_OSC) return kEncoderDrumFunction[0][slot_];
+        if (page_ == SYNTH_PAGE_MOD) return kEncoderDrumFunction[1][slot_];
+    }
+    return kEncoderSynthFunction[page_][slot_];
+}
+
 uint8_t Controller::synthPageNow() const {
     // synthPage must belong to the current LAYER_INST_x_MENU; if some other path changed the menu
     // (e.g. returning to it from another menu), show that menu's first synth page.
@@ -2385,7 +2401,7 @@ uint8_t Controller::synthPageNow() const {
 uint8_t Controller::synthSlotOf(EncoderFunc function_) const {
     const uint8_t page = synthPageNow();
     for (uint8_t i = 0; i < 8; i++) {
-        if (kEncoderSynthFunction[page][i] == function_) return i;
+        if (synthFunctionAt(page, i) == function_) return i;
     }
     return 0xFF;
 }
@@ -2517,12 +2533,31 @@ void Controller::synth_change(EncoderFunc function_, bool up_) {
         int16_t index = synthPresetIndex[selectedLayerNum];
         // Not loaded with the knob (new layer, loaded project): start from the preset the sound is.
         if (index < 0) index = synth_matchPreset(static_cast<uint8_t>(selectedLayerNum));
+        // v2.10: a drum steps through the drum presets (and drum USER slots), a synth sound through
+        // the others. An own drum sound starts just before the first drum preset.
+        const bool drums = synth::isDrum(p.wave);
+        if ((index < 0) && drums) {
+            for (int16_t i = 0; i < synth::kFactoryPresetCount; i++) {
+                if (synth::isDrum(synth::kFactoryPresets[i].params.wave)) {
+                    index = static_cast<int16_t>(i - 1);
+                    break;
+                }
+            }
+        }
         // Step to the next preset that exists (empty USER slots are skipped).
+        bool found = false;
         for (int16_t tries = 0; tries < total; tries++) {
             index = static_cast<int16_t>(up_ ? index + 1 : index - 1);
             if ((index < 0) || (index >= total)) return;  // ends of the list: no wrap
-            if ((index < synth::kFactoryPresetCount) || synthUserUsed[index - synth::kFactoryPresetCount]) break;
+            const bool factory = (index < synth::kFactoryPresetCount);
+            const uint8_t user = static_cast<uint8_t>(index - synth::kFactoryPresetCount);
+            if (!factory && !synthUserUsed[user]) continue;
+            const uint8_t wave = factory ? synth::kFactoryPresets[index].params.wave : synthUserPresets[user].wave;
+            if (synth::isDrum(wave) != drums) continue;
+            found = true;
+            break;
         }
+        if (!found) return;
         synth_loadPreset(index);
         return;
     }
@@ -2552,8 +2587,12 @@ void Controller::synth_change(EncoderFunc function_, bool up_) {
         case ENC_SYNTH_FILTER_TYPE: choice = &p.filterType; count = synth::kFilterTypeCount; break;
         case ENC_SYNTH_PAD_HOLD: choice = &p.padHold; count = 2; break;
         case ENC_SYNTH_FM_RATIO: choice = &p.fmRatio; count = synth::kFmRatioCount; break;  // v2.05
+        case ENC_DRUM_CHOKE: choice = &p.drum.choke; count = drum::kChokeGroups + 1; break;  // v2.10
         default: break;
     }
+    const bool wasDrum = synth::isDrum(p.wave);
+    const uint8_t oldWave = p.wave;
+    if (wasDrum) synthStatus[0] = 0;  // v2.10: a turned knob replaces the last message on the drum pages
     if (choice != nullptr) {
         if (*choice >= count) *choice = 0;  // never index past a table
         if (up_ && (*choice < count - 1)) {
@@ -2568,13 +2607,37 @@ void Controller::synth_change(EncoderFunc function_, bool up_) {
             if (notePageActive()) lcd_drawNoteStrip();  // NOTE page knob 3: shown in the strip
             if (arpPageActive()) lcd_drawArpData(7);    // v2.08: ARP page knob 8
         }
+        // v2.10: a drum WAVE. Into the drums: the filter opens and the drum page appears; to another
+        // model: its own SHAPE knobs start from that model's defaults (they mean something else).
+        if ((function_ == ENC_SYNTH_WAVE) && synth::isDrum(p.wave) && (p.wave != oldWave)) {
+            const drum::ModelInfo& m = drum::kModels[synth::drumModel(p.wave)];
+            p.drum.a = m.def[0];
+            p.drum.b = m.def[1];
+            p.drum.c = m.def[2];
+            if (!wasDrum) {
+                p = synth::drumNeutral(p);
+                snprintf(synthStatus, sizeof(synthStatus), "DRUM: FILTER OPENED");
+            }
+        }
+        if ((function_ == ENC_SYNTH_WAVE) && (synth::isDrum(p.wave) != wasDrum)) {
+            // The OSC/MOD pages turn into DRUM/SHAPE (or back): new knobs and a full redraw.
+            synthPresetIndex[selectedLayerNum] = -1;
+            encoder_update();
+            if (synthInstPageActive()) lcd_drawSynthPage(static_cast<uint8_t>(selectedLayerNum));
+            lcd_drawLayerTab_InstData(static_cast<uint8_t>(selectedLayerNum));
+            note_audition();
+            return;
+        }
         const uint8_t slot = synthSlotOf(function_);
         if ((slot != 0xFF) && synthInstPageActive()) lcd_drawSynthData(slot);
+        // A new drum model renames the SHAPE knobs (shown on the SHAPE page only).
+        if ((function_ == ENC_SYNTH_WAVE) && synth::isDrum(p.wave) && synthPageIs(SYNTH_PAGE_MOD)) lcd_drawSynthPage(static_cast<uint8_t>(selectedLayerNum));
         if ((function_ != ENC_SYNTH_LFO_RETRIG) && (function_ != ENC_SYNTH_PAD_HOLD)) lcd_drawSynthGraph();
         if (function_ != ENC_SYNTH_PAD_HOLD) lcd_drawLayerTab_InstData(static_cast<uint8_t>(selectedLayerNum));  // "*" = edited
         if ((function_ == ENC_SYNTH_WAVE) || (function_ == ENC_SYNTH_FILTER_TYPE) || (function_ == ENC_SYNTH_FM_RATIO)) note_audition();
         return;
     }
+    (void)wasDrum;
 
     // 3. VALUES 0..100.
     uint8_t* value = nullptr;
@@ -2599,6 +2662,16 @@ void Controller::synth_change(EncoderFunc function_, bool up_) {
         case ENC_SYNTH_PITCH_ENV: value = &p.pitchEnv; break;
         case ENC_SYNTH_PITCH_DECAY: value = &p.pitchDecay; break;
         case ENC_SYNTH_FILT_ATTACK: value = &p.filterAttack; break;
+        // DRUM / SHAPE pages (v2.10)
+        case ENC_DRUM_TUNE: value = &p.drum.tune; break;
+        case ENC_DRUM_DECAY: value = &p.drum.decay; break;
+        case ENC_DRUM_TONE: value = &p.drum.tone; break;
+        case ENC_DRUM_SNAP: value = &p.drum.snap; break;
+        case ENC_DRUM_A: value = &p.drum.a; break;
+        case ENC_DRUM_B: value = &p.drum.b; break;
+        case ENC_DRUM_C: value = &p.drum.c; break;
+        case ENC_DRUM_VARIANCE: value = &p.drum.variance; break;
+        case ENC_DRUM_ACCENT: value = &p.drum.accent; break;
         default: return;  // ENC_FNC_NONE: empty slot
     }
     if (up_ && (*value < synth::kMaxParam)) {
@@ -2616,7 +2689,9 @@ void Controller::synth_change(EncoderFunc function_, bool up_) {
                             (function_ == ENC_SYNTH_ATTACK) || (function_ == ENC_SYNTH_AMP_DECAY) || (function_ == ENC_SYNTH_SUSTAIN) ||
                             (function_ == ENC_SYNTH_RELEASE) || (function_ == ENC_SYNTH_LFO_DEPTH) || (function_ == ENC_SYNTH_FM_AMOUNT) ||
                             (function_ == ENC_SYNTH_FM_DECAY) || (function_ == ENC_SYNTH_PITCH_ENV) || (function_ == ENC_SYNTH_PITCH_DECAY) ||
-                            (function_ == ENC_SYNTH_FILT_ATTACK);
+                            (function_ == ENC_SYNTH_FILT_ATTACK) || (function_ == ENC_DRUM_TUNE) || (function_ == ENC_DRUM_DECAY) ||
+                            (function_ == ENC_DRUM_TONE) || (function_ == ENC_DRUM_SNAP) || (function_ == ENC_DRUM_A) ||
+                            (function_ == ENC_DRUM_B) || (function_ == ENC_DRUM_C);
     if (graphValue && ((*value <= 1) || (*value >= 99) || ((*value % 5) == 0))) lcd_drawSynthGraph();
 }
 
@@ -2645,6 +2720,7 @@ void Controller::synth_soundChanged() {
     /// @brief After the whole sound changed (preset, random, undo): redraw the visible synth page
     /// and the layer's name in the track list, and play a note so you hear it.
 
+    encoder_update();  // v2.10: drum <-> synth changes the OSC/MOD knobs
     if (synthInstPageActive()) lcd_drawSynthPage(static_cast<uint8_t>(selectedLayerNum));
     if (selectedLayerNum != -1) lcd_drawLayerTab_InstData(static_cast<uint8_t>(selectedLayerNum));
     note_audition();
@@ -2725,7 +2801,12 @@ void Controller::synth_randomize(bool fresh_) {
     uint32_t seed = DWT_CYCCNT ^ (HAL_GetTick() << 16) ^ 0x5EED5EEDu;  // a different result every time
     synth::Params& p = layerLibrary[selectedLayerNum].synth;
     const uint8_t hold = p.padHold;
-    if (fresh_) {
+    if (fresh_ && synth::isDrum(p.wave)) {
+        // v2.10: a drum gets a new random drum of the same model (KICK stays a kick).
+        p = synth::randomDrum(seed, synth::drumModel(p.wave));
+        p.padHold = hold;
+        snprintf(synthStatus, sizeof(synthStatus), "RANDOM %s", drum::kModels[synth::drumModel(p.wave)].name);
+    } else if (fresh_) {
         p = synth::randomSound(seed);
         p.padHold = hold;
         snprintf(synthStatus, sizeof(synthStatus), "RANDOM SOUND");

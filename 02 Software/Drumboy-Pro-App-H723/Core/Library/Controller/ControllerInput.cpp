@@ -1992,7 +1992,7 @@ void Controller::encoder_update() {
             } else if ((menuSafe == LAYER_SONG_MENU) && (layerSongPage == 3)) {
                 enc.function = kEncoderArpFunction[i];  // v2.08
             } else if (synthInstPageActive()) {
-                enc.function = kEncoderSynthFunction[layerInstPage()][i];  // SYNTH layer: OSC / FILTER / routing
+                enc.function = synthFunctionAt(layerInstPage(), i);  // SYNTH layer: OSC / FILTER / routing
             } else {
                 enc.function = encoderLocalFunction[menuSafe][i];
             }
@@ -2806,6 +2806,16 @@ void Controller::encoder_incValue(uint8_t encoderNum_) {
         case ENC_SYNTH_PITCH_ENV:
         case ENC_SYNTH_PITCH_DECAY:
         case ENC_SYNTH_FILT_ATTACK:
+        case ENC_DRUM_TUNE:
+        case ENC_DRUM_DECAY:
+        case ENC_DRUM_TONE:
+        case ENC_DRUM_SNAP:
+        case ENC_DRUM_A:
+        case ENC_DRUM_B:
+        case ENC_DRUM_C:
+        case ENC_DRUM_VARIANCE:
+        case ENC_DRUM_CHOKE:
+        case ENC_DRUM_ACCENT:
             synth_change(encoder[encoderNum_].function, true);
             break;
 
@@ -3460,6 +3470,16 @@ void Controller::encoder_decValue(uint8_t encoderNum_) {
         case ENC_SYNTH_PITCH_ENV:
         case ENC_SYNTH_PITCH_DECAY:
         case ENC_SYNTH_FILT_ATTACK:
+        case ENC_DRUM_TUNE:
+        case ENC_DRUM_DECAY:
+        case ENC_DRUM_TONE:
+        case ENC_DRUM_SNAP:
+        case ENC_DRUM_A:
+        case ENC_DRUM_B:
+        case ENC_DRUM_C:
+        case ENC_DRUM_VARIANCE:
+        case ENC_DRUM_CHOKE:
+        case ENC_DRUM_ACCENT:
             synth_change(encoder[encoderNum_].function, false);
             break;
 

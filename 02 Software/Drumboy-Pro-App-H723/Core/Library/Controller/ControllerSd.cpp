@@ -1793,6 +1793,13 @@ SdResult Controller::sd_saveNotes(const char* path_, bool& written_) {
     if (sd_write(arps, sizeof(arps)) != FR_OK) errorCount += 1;
     if (sd_write("EOF", 3) != FR_OK) errorCount += 1;
 
+    // v2.10: the DRUM / SHAPE pages of every layer's sound.
+    if (sd_write(kDrumExtRef, strlen(kDrumExtRef)) != FR_OK) errorCount += 1;
+    uint8_t drums[kLayerLibrarySize * synth::kDrumSize];
+    for (uint8_t l = 0; l < kLayerLibrarySize; l++) synth::packDrum(layerLibrary[l].synth, &drums[l * synth::kDrumSize]);
+    if (sd_write(drums, sizeof(drums)) != FR_OK) errorCount += 1;
+    if (sd_write("EOF", 3) != FR_OK) errorCount += 1;
+
     if (f_close(&sd.file) != FR_OK) errorCount += 1;
     return (errorCount == 0) ? SD_OK : SD_ERROR;
 }
@@ -1957,6 +1964,16 @@ void Controller::sd_loadNotes(uint8_t fileNum_) {
                             if ((sd_read(eof, 3) == FR_OK) && (sd_read(arpTag, strlen(kArpRef)) == FR_OK) &&
                                 (strncmp(arpTag, kArpRef, strlen(kArpRef)) == 0) && (sd_read(arps, sizeof(arps)) == FR_OK)) {
                                 for (uint8_t l = 0; l < kLayerLibrarySize; l++) layerLibrary[l].arp = arp::unpack(&arps[l * arp::kPackedSize]);  // sanitized
+
+                                // Drum synth (v2.10+), after the ARP page's "EOF".
+                                char drumTag[sizeof(kDrumExtRef)] = {};
+                                uint8_t drums[kLayerLibrarySize * synth::kDrumSize];
+                                if ((sd_read(eof, 3) == FR_OK) && (sd_read(drumTag, strlen(kDrumExtRef)) == FR_OK) &&
+                                    (strncmp(drumTag, kDrumExtRef, strlen(kDrumExtRef)) == 0) && (sd_read(drums, sizeof(drums)) == FR_OK)) {
+                                    for (uint8_t l = 0; l < kLayerLibrarySize; l++) {
+                                        layerLibrary[l].synth = synth::unpackDrum(layerLibrary[l].synth, &drums[l * synth::kDrumSize]);  // sanitized
+                                    }
+                                }
                             }
                         }
                     }
@@ -2371,6 +2388,11 @@ void Controller::sd_loadSynthUser() {
     uint8_t ext[synth::kUserPresetCount * synth::kExtSize];
     const bool extOk = ok && (values == synth::kPackedSize) && (sd_read(eof, 3) == FR_OK) && (sd_read(tag, strlen(kSynthExtRef)) == FR_OK) &&
                        (strncmp(tag, kSynthExtRef, strlen(kSynthExtRef)) == 0) && (sd_read(ext, sizeof(ext)) == FR_OK);
+    // v2.10: the drum values of every slot, after the MOD page's "EOF".
+    char drumTag[sizeof(kDrumExtRef)] = {};
+    uint8_t drums[synth::kUserPresetCount * synth::kDrumSize];
+    const bool drumOk = extOk && (sd_read(eof, 3) == FR_OK) && (sd_read(drumTag, strlen(kDrumExtRef)) == FR_OK) &&
+                        (strncmp(drumTag, kDrumExtRef, strlen(kDrumExtRef)) == 0) && (sd_read(drums, sizeof(drums)) == FR_OK);
     f_close(&sd.file);
     if (!ok) return;
     for (uint8_t i = 0; i < synth::kUserPresetCount; i++) {
@@ -2378,17 +2400,20 @@ void Controller::sd_loadSynthUser() {
         synthUserUsed[i] = (d[0] == 1);
         if (synthUserUsed[i]) synthUserPresets[i] = synth::unpack(d + 1, values);  // sanitized
         if (synthUserUsed[i] && extOk) synthUserPresets[i] = synth::unpackExt(synthUserPresets[i], &ext[i * synth::kExtSize]);
+        if (synthUserUsed[i] && drumOk) synthUserPresets[i] = synth::unpackDrum(synthUserPresets[i], &drums[i * synth::kDrumSize]);
     }
 }
 
 SdResult Controller::sd_saveSynthUser() {
     uint8_t data[synth::kUserPresetCount * (1 + synth::kPackedSize)];
     uint8_t ext[synth::kUserPresetCount * synth::kExtSize];  // v2.05 MOD page, after the "EOF"
+    uint8_t drums[synth::kUserPresetCount * synth::kDrumSize];  // v2.10 drum values, after that
     for (uint8_t i = 0; i < synth::kUserPresetCount; i++) {
         uint8_t* d = &data[i * (1 + synth::kPackedSize)];
         d[0] = synthUserUsed[i] ? 1 : 0;
         synth::pack(synthUserPresets[i], d + 1);
         synth::packExt(synthUserPresets[i], &ext[i * synth::kExtSize]);
+        synth::packDrum(synthUserPresets[i], &drums[i * synth::kDrumSize]);
     }
     keyboard_disable();  // as for the other SD writes: no I2C keyboard traffic meanwhile
     f_close(&sd.file);
@@ -2396,7 +2421,8 @@ SdResult Controller::sd_saveSynthUser() {
     SdResult result = SD_ERROR;
     if (f_open(&sd.file, kSynthUserFile, FA_WRITE | FA_CREATE_ALWAYS) == FR_OK) {
         if ((sd_write(kSynthUserRef, strlen(kSynthUserRef)) == FR_OK) && (sd_write(data, sizeof(data)) == FR_OK) && (sd_write("EOF", 3) == FR_OK) &&
-            (sd_write(kSynthExtRef, strlen(kSynthExtRef)) == FR_OK) && (sd_write(ext, sizeof(ext)) == FR_OK) && (sd_write("EOF", 3) == FR_OK)) {
+            (sd_write(kSynthExtRef, strlen(kSynthExtRef)) == FR_OK) && (sd_write(ext, sizeof(ext)) == FR_OK) && (sd_write("EOF", 3) == FR_OK) &&
+            (sd_write(kDrumExtRef, strlen(kDrumExtRef)) == FR_OK) && (sd_write(drums, sizeof(drums)) == FR_OK) && (sd_write("EOF", 3) == FR_OK)) {
             result = SD_OK;
         }
         if (f_close(&sd.file) != FR_OK) result = SD_ERROR;
@@ -2438,6 +2464,11 @@ void Controller::sd_loadDrumkitSynth(const char* drumkitName_) {
     uint8_t ext[kLayerLibrarySize * synth::kExtSize];
     const bool extOk = ok && (used == synth::kPackedSize) && (sd_read(eof, 3) == FR_OK) && (sd_read(extTag, strlen(kSynthExtRef)) == FR_OK) &&
                        (strncmp(extTag, kSynthExtRef, strlen(kSynthExtRef)) == 0) && (sd_read(ext, sizeof(ext)) == FR_OK);
+    // v2.10: the drum values of every layer, after the MOD page's "EOF".
+    char drumTag[sizeof(kDrumExtRef)] = {};
+    uint8_t drums[kLayerLibrarySize * synth::kDrumSize];
+    const bool drumOk = extOk && (sd_read(eof, 3) == FR_OK) && (sd_read(drumTag, strlen(kDrumExtRef)) == FR_OK) &&
+                        (strncmp(drumTag, kDrumExtRef, strlen(kDrumExtRef)) == 0) && (sd_read(drums, sizeof(drums)) == FR_OK);
     f_close(&sd.file);
     if (!ok) return;
 
@@ -2446,6 +2477,7 @@ void Controller::sd_loadDrumkitSynth(const char* drumkitName_) {
         if (layerLibrary[i].toneMode == tone::kModeSynth) synth_silence(i);  // the sound changes under it
         layerLibrary[i].synth = synth::unpack(d + 1, used);
         if (extOk) layerLibrary[i].synth = synth::unpackExt(layerLibrary[i].synth, &ext[i * synth::kExtSize]);
+        if (drumOk) layerLibrary[i].synth = synth::unpackDrum(layerLibrary[i].synth, &drums[i * synth::kDrumSize]);
         synthPresetIndex[i] = -1;  // the name comes from the sound itself now
         tone_setMode(i, (d[0] < tone::kModeCount) ? d[0] : tone::kModeDrum);
         lcd_drawLayerTab_InstData(i);
@@ -2687,9 +2719,14 @@ SdResult Controller::sd_saveDrumkit(uint8_t kitNum_) {
                         // v2.05: the synth MOD page after it (older firmware stops before).
                         uint8_t ext[kLayerLibrarySize * synth::kExtSize];
                         for (uint8_t i = 0; i < kLayerLibrarySize; i++) synth::packExt(layerLibrary[i].synth, &ext[i * synth::kExtSize]);
+                        // v2.10: the drum values after that.
+                        uint8_t drums[kLayerLibrarySize * synth::kDrumSize];
+                        for (uint8_t i = 0; i < kLayerLibrarySize; i++) synth::packDrum(layerLibrary[i].synth, &drums[i * synth::kDrumSize]);
                         if ((sd_write(kDrumkitSynthRef, strlen(kDrumkitSynthRef)) == FR_OK) && (sd_write(tail, sizeof(tail)) == FR_OK) &&
                             (sd_write(eof, strlen(eof)) == FR_OK) && (sd_write(kSynthExtRef, strlen(kSynthExtRef)) == FR_OK) &&
-                            (sd_write(ext, sizeof(ext)) == FR_OK) && (sd_write(eof, strlen(eof)) == FR_OK)) {
+                            (sd_write(ext, sizeof(ext)) == FR_OK) && (sd_write(eof, strlen(eof)) == FR_OK) &&
+                            (sd_write(kDrumExtRef, strlen(kDrumExtRef)) == FR_OK) && (sd_write(drums, sizeof(drums)) == FR_OK) &&
+                            (sd_write(eof, strlen(eof)) == FR_OK)) {
                             result = SD_OK;
                         }
                     }

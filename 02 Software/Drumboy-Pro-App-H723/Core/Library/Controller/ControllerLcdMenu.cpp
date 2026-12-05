@@ -3845,10 +3845,18 @@ void Controller::lcd_drawSynthPage(uint8_t layerNum_) {
 
     // 3. HEADERS + SIGNS (LEVEL/PITCH draw their own sign: the LFO assigned with ADD + knob)
     for (uint8_t i = 0; i < 6; i++) {
-        const EncoderFunc f = kEncoderSynthFunction[page][slots[i]];
+        const EncoderFunc f = synthFunctionAt(page, slots[i]);
         if (f == ENC_FNC_NONE) continue;
         lcd_setMenuHeaderState(kAccentColor);
-        lcd.drawText(kEncoderFuncDataLibrary[f].funcHeader, kMenuHeaderTextSize, kMenuHeaderX[slots[i]], kMenuHeaderY[slots[i]]);
+        if ((f == ENC_DRUM_A) || (f == ENC_DRUM_B) || (f == ENC_DRUM_C)) {
+            // v2.10: the SHAPE knobs are named by the drum model (PUNCH, WIRES, METAL...).
+            const drum::ModelInfo& m = drum::kModels[synth::drumModel(layerLibrary[layerNum_].synth.wave)];
+            char header[kMenuHeaderTextSize + 1];
+            snprintf(header, sizeof(header), "%-10.10s", m.knob[f - ENC_DRUM_A]);
+            lcd.drawText(header, kMenuHeaderTextSize, kMenuHeaderX[slots[i]], kMenuHeaderY[slots[i]]);
+        } else {
+            lcd.drawText(kEncoderFuncDataLibrary[f].funcHeader, kMenuHeaderTextSize, kMenuHeaderX[slots[i]], kMenuHeaderY[slots[i]]);
+        }
         if ((f == ENC_INST_0_LEVEL) || (f == ENC_INST_0_PITCH)) continue;
         lcd_setMenuSignState(kAccentColor);
         lcd.drawText(kEncoderFuncDataLibrary[f].sign, kMenuSignTextSize, kMenuSignBoxX[slots[i]], kMenuSignBoxY[slots[i]]);
@@ -3856,7 +3864,7 @@ void Controller::lcd_drawSynthPage(uint8_t layerNum_) {
 
     // 4. VALUES + DISPLAY
     for (uint8_t i = 0; i < 6; i++) {
-        const EncoderFunc f = kEncoderSynthFunction[page][slots[i]];
+        const EncoderFunc f = synthFunctionAt(page, slots[i]);
         if (f == ENC_INST_0_LEVEL) {
             lcd_drawLayerInst_LevelData(layerNum_);
         } else if (f == ENC_INST_0_PITCH) {
@@ -3880,7 +3888,7 @@ void Controller::lcd_drawSynthData(uint8_t slot_) {
     if (!synthInstPageActive() || (slot_ >= 8)) return;
     const uint8_t page = synthPageNow();
     if (page == SYNTH_PAGE_ROUTING) return;
-    const EncoderFunc f = kEncoderSynthFunction[page][slot_];
+    const EncoderFunc f = synthFunctionAt(page, slot_);
     const synth::Params p = synth::sanitize(layerLibrary[selectedLayerNum].synth);
     const char* name = nullptr;  // a word, or nullptr for a number
     uint8_t value = 0;
@@ -3946,6 +3954,34 @@ void Controller::lcd_drawSynthData(uint8_t slot_) {
             if (p.filterAttack == 0) name = "OFF";
             value = p.filterAttack;
             break;
+        // DRUM / SHAPE pages (v2.10)
+        case ENC_DRUM_TUNE: {
+            // semitones from the model's natural pitch (0.48 per step)
+            const int tenths = ((static_cast<int>(p.drum.tune) - 50) * 48 + ((p.drum.tune >= 50) ? 5 : -5)) / 10;
+            const int whole = (tenths < 0 ? -tenths : tenths) / 10;
+            snprintf(buffer, sizeof(buffer), "%c%d.%d", (tenths < 0) ? '-' : ((tenths > 0) ? '+' : ' '), whole, (tenths < 0 ? -tenths : tenths) % 10);
+            name = buffer;
+            break;
+        }
+        case ENC_DRUM_DECAY: value = p.drum.decay; break;
+        case ENC_DRUM_TONE: value = p.drum.tone; break;
+        case ENC_DRUM_SNAP: value = p.drum.snap; break;
+        case ENC_DRUM_A: value = p.drum.a; break;
+        case ENC_DRUM_B: value = p.drum.b; break;
+        case ENC_DRUM_C: value = p.drum.c; break;
+        case ENC_DRUM_VARIANCE:
+            if (p.drum.variance == 0) name = "OFF";
+            value = p.drum.variance;
+            break;
+        case ENC_DRUM_ACCENT: value = p.drum.accent; break;
+        case ENC_DRUM_CHOKE:
+            if (p.drum.choke == 0) {
+                name = "OFF";
+            } else {
+                snprintf(buffer, sizeof(buffer), "GROUP %u", static_cast<unsigned>(p.drum.choke));
+                name = buffer;
+            }
+            break;
         default: return;  // empty slot, or LEVEL/PITCH (drawn by their own functions)
     }
     char text[kMenuDataTextSize + 1];
@@ -3988,7 +4024,11 @@ void Controller::lcd_drawSynthSoundGraph() {
     lcd.drawText(name, strlen(name), kBeatGraphStartX, kBeatGraphStartY + 14);
 
     // A one-line summary of what it is made of.
-    snprintf(line, sizeof(line), "%s %s  CUT %d  RES %d", synth::kWaveNames[p.wave], synth::kFilterTypeNames[p.filterType], p.cutoff, p.resonance);
+    if (synth::isDrum(p.wave)) {  // v2.10
+        snprintf(line, sizeof(line), "DRUM %s  DECAY %d  TONE %d", synth::kWaveNames[p.wave], p.drum.decay, p.drum.tone);
+    } else {
+        snprintf(line, sizeof(line), "%s %s  CUT %d  RES %d", synth::kWaveNames[p.wave], synth::kFilterTypeNames[p.filterType], p.cutoff, p.resonance);
+    }
     lcd.setFont(FONT_05x07);
     lcd.setForeColor(GRAY_50);
     lcd.drawText(line, strlen(line), kBeatGraphStartX, kBeatGraphStartY + 32);
@@ -4172,6 +4212,73 @@ void Controller::lcd_drawSynthModGraph() {
     }
 }
 
+void Controller::lcd_drawDrumGraph(uint8_t page_) {
+    /// @brief DRUM / SHAPE page (v2.10): one hit of the sound, computed by the real drum engine
+    /// (without filter and LFO) at a reduced rate and drawn as its waveform outline, with the model
+    /// and length on the right and what ADD / CLEAR do at the bottom.
+
+    const synth::Params p = synth::sanitize(layerLibrary[selectedLayerNum].synth);
+    const uint8_t model = synth::drumModel(p.wave);
+    const float seconds = drum::displaySeconds(model, p.drum);
+    char info[32];
+    snprintf(info, sizeof(info), "%s  %d MS", drum::kModels[model].name, static_cast<int>(seconds * 1000.0f + 0.5f));
+    lcd.setFont(FONT_05x07);
+    lcd.setAlignment(RIGHT);
+    lcd.setForeColor(GRAY_75);
+    lcd.drawText(info, static_cast<uint8_t>(strlen(info)), kBeatGraphEndX, kBeatGraphStartY + 2);
+    lcd.setAlignment(LEFT);
+
+    const uint16_t top = kBeatGraphStartY + 12;
+    const uint16_t bottom = kBeatGraphEndY - 10;
+    const uint16_t mid = top + ((bottom - top) / 2);
+    const float half = static_cast<float>((bottom - top) / 2);
+    // About 20000 samples at most (a few ms of CPU), but never above the real rate.
+    float rate = 20000.0f / seconds;
+    if (rate > kAudioSampleRate) rate = kAudioSampleRate;
+    if (rate < 4000.0f) rate = 4000.0f;
+    drum::State st;
+    st.rng = 0x1234567u;  // the same picture every time (VARIANCE is not drawn)
+    drum::Settings shown = p.drum;
+    shown.variance = 0;
+    drum::trigger(st, model, shown, 1.0f, 1.0f, rate);
+    const uint32_t total = static_cast<uint32_t>(seconds * rate);
+    lcd.setForeColor(GRAY_25);
+    lcd.drawHLine(kBeatGraphStartX, mid, kBeatGraphWidth);
+    lcd.setForeColor(kAccentColor);
+    uint32_t done = 0;
+    for (uint16_t x = 0; x < kBeatGraphWidth; x++) {
+        const uint32_t until = (static_cast<uint32_t>(x) + 1) * total / kBeatGraphWidth;
+        float lo = 0.0f, hi = 0.0f;
+        while (done < until) {
+            const float y = drum::tick(st) * 0.85f;
+            if (y < lo) lo = y;
+            if (y > hi) hi = y;
+            done++;
+        }
+        if (hi > 1.0f) hi = 1.0f;
+        if (lo < -1.0f) lo = -1.0f;
+        const uint16_t y0 = static_cast<uint16_t>(mid - static_cast<int>(hi * half));
+        const uint16_t y1 = static_cast<uint16_t>(mid - static_cast<int>(lo * half));
+        lcd.drawVLine(kBeatGraphStartX + x, y0, static_cast<uint16_t>(y1 - y0 + 1));
+    }
+
+    char line[44];
+    if (page_ == SYNTH_PAGE_MOD) {
+        if (p.drum.choke > 0) {
+            snprintf(line, sizeof(line), "CHOKE %u: CUTS LAYERS OF GROUP %u", static_cast<unsigned>(p.drum.choke), static_cast<unsigned>(p.drum.choke));
+        } else {
+            snprintf(line, sizeof(line), "ADD: RANDOM %s  TAP: VARY", drum::kModels[model].name);
+        }
+    } else {
+        snprintf(line, sizeof(line), "ADD: RANDOM %s  TAP: VARY", drum::kModels[model].name);
+    }
+    // The last message (RANDOM KICK, DRUM: FILTER OPENED...) instead of the hint, until a knob moves.
+    const bool status = (synthStatus[0] != '\0');
+    const char* text = status ? synthStatus : line;
+    lcd.setForeColor(status ? kAccent2Color : GRAY_50);
+    lcd.drawText(text, static_cast<uint8_t>(strlen(text)), kBeatGraphStartX, kBeatGraphEndY - 6);
+}
+
 void Controller::lcd_updateSynthLfoCursor() {
     /// @brief Main loop: a small marker under the LFO graph at the voice's current LFO position
     /// (first of the two cycles). Only redraws when it moved.
@@ -4207,10 +4314,23 @@ void Controller::lcd_drawSynthGraph() {
     lcd.setFont(FONT_05x07);
     lcd.setAlignment(LEFT);
     lcd.setForeColor(GRAY_75);
+    const bool drumPage = synth::isDrum(p.wave) && ((page == SYNTH_PAGE_OSC) || (page == SYNTH_PAGE_MOD));
     if (page != SYNTH_PAGE_SOUND) {
         char title[24];
-        snprintf(title, sizeof(title), "SYNTH  %s", kSynthPageNames[page]);
+        snprintf(title, sizeof(title), "SYNTH  %s", drumPage ? kDrumPageNames[(page == SYNTH_PAGE_MOD) ? 1 : 0] : kSynthPageNames[page]);
         lcd.drawText(title, strlen(title), kBeatGraphStartX, kBeatGraphStartY + 2);
+    }
+    if (drumPage) {
+        lcd_drawDrumGraph(page);
+        return;
+    }
+    if ((page == SYNTH_PAGE_AMP) && synth::isDrum(p.wave)) {
+        // v2.10: a drum has its own envelopes; the AMP page does not change it.
+        lcd.setForeColor(kAccent2Color);
+        lcd.drawText("DRUMS IGNORE THE AMP PAGE", 25, kBeatGraphStartX, kBeatGraphStartY + 20);
+        lcd.setForeColor(GRAY_50);
+        lcd.drawText("LENGTH: DECAY ON THE DRUM PAGE", 30, kBeatGraphStartX, kBeatGraphStartY + 32);
+        return;
     }
     switch (page) {
         case SYNTH_PAGE_SOUND:
