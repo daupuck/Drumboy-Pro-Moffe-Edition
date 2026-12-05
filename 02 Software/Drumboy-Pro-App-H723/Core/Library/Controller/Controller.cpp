@@ -441,6 +441,9 @@ void Controller::update() {
             lcd_updateSynthLfoCursor();
         }
 
+        // v2.11: center panel graphs in the sound menus (opens, updates or closes it).
+        panel_service();
+
         // 3. OUTPUT & UI REFRESH
         // Refresh LED outputs and LCD frame content.
         led_action();

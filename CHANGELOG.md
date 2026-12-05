@@ -3,6 +3,29 @@
 Application firmware versions (`kVersionMajor.kVersionMinor` in the app's `Global.h`; the
 SD-card package is named after it). Rolling back = installing an older package.
 
+## v2.11 (in progress, not hardware-tested)
+
+Center panel graphs. `kVersionMinor` 11.
+
+- **`Core/Library/Panel/`**: the panel renderer and shared graphs of the official Randomwaves
+  firmware V1.10 (`common/panel`, MIT; credited in NOTICE), recoloured to Gold Rush (`kAccent` gold,
+  `kAccent2` orange). Column compositor: only changed pixels are written (`Lcd::drawColumn`, new).
+- **`ControllerPanel.cpp`**: `panel_service()` (main loop, every 40 ms) opens the panel over the
+  beat grid (x 305-939, y 131-439; layer names stay) in the FILTER 1/2, EQ, EFFECT 1/2, REVERB,
+  LFO, MIXER, RHYTHM and METRONOME menus, updates it when a value changed and gives the grid back
+  in the other menus. No setter knows about it. While it is open, the grid functions
+  (`lcd_drawBeat/clearBeat/drawSong/clearSong/drawMeasureBar`) draw nothing and the layer lines
+  stop at x 300. VISUALS and the centre alert box make it redraw.
+- **`panel_buildView()`** (in `ControllerLcdMenu.cpp`, which already holds the value tables:
+  Global.h tables are copied into every file that uses them) converts the v1.01 settings into
+  physical units. The LFO table (64 KB) is reached through `lfo_table()` in `ControllerLayer.cpp`
+  for the same reason. Rhythm has no swing or loop in this firmware (shown straight, whole song).
+- RAM: column tables and compose buffers in DTCM (`PANEL_RAM`, ~9.5 KB; DTCM 114/128 KB).
+  Flash +30 KB (866/896 KB).
+- `Tests/test_panel.cpp`: every panel stays inside its area, an update equals a fresh draw, and
+  `./test_panel <folder>` writes PNG previews. `Tests/host/main.h` lets tests include the LCD fonts
+  (CI adds `-I"02 Software/Tests/host"`).
+
 ## v2.10
 
 DRUM SYNTH: ten synthesized drum models on SYNTH layers. `kVersionMinor` 10; the package is

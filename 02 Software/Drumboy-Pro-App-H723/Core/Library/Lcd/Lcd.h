@@ -101,6 +101,7 @@ class Lcd {
     void drawPixel(uint16_t x, uint16_t y);
     void drawHLine(uint16_t x, uint16_t y, int16_t l);
     void drawVLine(uint16_t x, uint16_t y, int16_t l);
+    void drawColumn(uint16_t x, uint16_t y, const RGB16Color* colors, uint16_t n);  // v2.11: n pixels of their own colours, downwards
     void drawLine(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1);
     void drawRect(uint16_t x, uint16_t y, uint32_t w, uint32_t h);
     void fillRect(uint16_t x, uint16_t y, uint32_t w, uint32_t h);

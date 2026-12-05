@@ -47,7 +47,7 @@ jobs:
           for t in "02 Software/Tests"/test_*.cpp; do
             name=$(basename "$t" .cpp)
             g++ -std=c++17 -Wall -Wextra -Werror \
-                -I"02 Software/Drumboy-Pro-App-H723/Core/Library/Global" \
+                -I"02 Software/Drumboy-Pro-App-H723/Core/Library/Global" -I"02 Software/Tests/host" \
                 "$t" -o "/tmp/$name"
             "/tmp/$name"
           done

@@ -2,6 +2,7 @@
 // Part of class Controller (declared in Controller.h); split out of Controller.cpp.
 
 #include "Controller.h"
+#include "Panel.h"
 
 /* Lcd Main Menu Functions ---------------------------------------------------*/
 
@@ -4705,6 +4706,203 @@ void Controller::lcd_drawLayerSong_BeatFillGraphData(uint8_t layerNum_) {
         preBeatFillPattern = -1;
         preBeatFillTime = -1;
         preBeatFillLevel = -1;
+    }
+}
+
+
+/* Center panel views (v2.11) -------------------------------------------------*/
+// Built here because this file already holds the value tables the menus show (Global.h tables
+// are copied into every file that uses them, so a new file would add them to the flash again).
+
+namespace {
+
+// "   LOWPASS" -> "LOWPASS"
+void trimmed(char* out, size_t n, const char* in) {
+    while (*in == ' ') in++;
+    snprintf(out, n, "%s", in);
+}
+
+float dbOfGain(float g) { return 20.0f * log10f((g > 1.0e-6f) ? g : 1.0e-6f); }
+
+
+}  // namespace
+
+bool Controller::panel_buildView(panel::View& v) {
+    /// @brief The view of the current menu in physical units (Hz, dB, ms, 0..1).
+
+    panel::clearView(v);
+    v.kind = panel_kindForMenu();
+    const float beatMs = 60000.0f / static_cast<float>((rhythm.tempo > 0) ? rhythm.tempo : 120);
+    switch (v.kind) {
+        case panel::KIND_FILTER: {
+            const uint8_t n = (menu == FILTER_1_MENU) ? 1 : 0;
+            const Filter& f = filter[n];
+            snprintf(v.title, sizeof(v.title), "FILTER %u", static_cast<unsigned>(n + 1));
+            trimmed(v.name1, sizeof(v.name1), kFilterTypeDataLibrary[f.type].nameLongR);
+            v.filter.active = (f.active && (f.type != FIL_OFF)) ? 1 : 0;
+            v.filter.type = (f.type >= FIL_LPF && f.type <= FIL_BSF) ? f.type : panel::FILTER_LP;
+            v.filter.slope = (f.slope > 0) ? 1 : 0;  // 6 / 12 dB
+            v.filter.fc = static_cast<float>(kFilterFrequencyDataLibrary[f.frequency].data);
+            v.filter.q = kFilterResonanceDataLibrary[f.resonance].data;
+            v.filter.mix = static_cast<float>(f.wet) / 100.0f;
+            if (v.filter.mix > 1.0f) v.filter.mix = 1.0f;
+            v.filter.env = 0.0f;
+            return true;
+        }
+        case panel::KIND_EQ: {
+            snprintf(v.title, sizeof(v.title), "EQ");
+            v.eq.active = eq.active ? 1 : 0;
+            v.eq.band[0] = panel::EQ_BAND_LOWSHELF;
+            v.eq.freq[0] = kEqFreqDataLibrary[eq.freqLowShelf].data;
+            v.eq.gainDb[0] = kEqGainDataLibrary[eq.gainLowShelf].data;
+            v.eq.q[0] = 0.707f;
+            for (uint8_t k = 0; k < 4; k++) {
+                v.eq.band[1 + k] = panel::EQ_BAND_PEAK;
+                v.eq.freq[1 + k] = kEqFreqDataLibrary[eq.freqPeak[k]].data;
+                v.eq.gainDb[1 + k] = kEqGainDataLibrary[eq.gainPeak[k]].data;
+                v.eq.q[1 + k] = kEqQDataLibrary[eq.q].data;
+            }
+            v.eq.band[5] = panel::EQ_BAND_HIGHSHELF;
+            v.eq.freq[5] = kEqFreqDataLibrary[eq.freqHighShelf].data;
+            v.eq.gainDb[5] = kEqGainDataLibrary[eq.gainHighShelf].data;
+            v.eq.q[5] = 0.707f;
+            return true;
+        }
+        case panel::KIND_REVERB: {
+            snprintf(v.title, sizeof(v.title), "REVERB");
+            v.reverb.active = reverb.active ? 1 : 0;
+            v.reverb.size = reverb.size / 100.0f;
+            v.reverb.decay = reverb.decay / 100.0f;
+            v.reverb.damping = reverb.damping / 100.0f;
+            v.reverb.predelayMs = kReverbPreDelayDataLibrary[reverb.preDelay].data * 1000.0f;
+            v.reverb.mix = (reverb.wet > 100 ? 100 : reverb.wet) / 100.0f;
+            v.reverb.lowCutHz = 0.0f;
+            return true;
+        }
+        case panel::KIND_LFO: {
+            const uint8_t n = (selectedLfoNum >= 0 && selectedLfoNum < kLfoLibrarySize) ? static_cast<uint8_t>(selectedLfoNum) : 0;
+            const Lfo& l = lfoLibrary[n];
+            snprintf(v.title, sizeof(v.title), "LFO %u", static_cast<unsigned>(n + 1));
+            trimmed(v.name1, sizeof(v.name1), kLfoTypeDataLibrary[l.type].nameLongR);
+            trimmed(v.name2, sizeof(v.name2), kLfoRateDataLibrary[l.rate].nameLongR);
+            v.lfo.active = l.active ? 1 : 0;
+            v.lfo.invert = l.invert ? 1 : 0;
+            v.lfo.cyclesPerBar = kLfoRateDataLibrary[l.rate].rate / 2.0f;  // the graph shows 2 bars
+            v.lfo.phase = static_cast<float>((l.phase <= kMaxLfoPhase) ? l.phase : 0) * 0.125f;  // 45 degree steps
+            v.lfo.shape = 0.5f;
+            v.lfo.jitter = 0.0f;
+            v.lfo.depth = l.depth / 100.0f;
+            v.lfo.holdSteps = 0;
+            v.lfo.tableLen = 0;
+            v.lfo.table = lfo_table(l.type, v.lfo.tableLen);  // ControllerLayer.cpp holds the only copy (64 KB)
+            return true;
+        }
+        case panel::KIND_MIXER: {
+            snprintf(v.title, sizeof(v.title), "MIXER");
+            v.mixer.masterDb = mixer.masterMute ? -99.0f : dbOfGain(kNumberDataLibrary[mixer.masterVolume].powMultiplier);
+            v.mixer.ceilDb = dbOfGain(kMixerLimiterDataLibrary[mixer.limiter].data);
+            v.mixer.hpDb = mixer.hpMute ? -99.0f : dbOfGain(kNumberDataLibrary[mixer.hpVolume].powMultiplier);
+            v.mixer.loDb = mixer.loMute ? -99.0f : dbOfGain(kNumberDataLibrary[mixer.loVolume].powMultiplier);
+            v.mixer.panLDb = dbOfGain(kNumberDataLibrary[kMixerPanDataLibrary[mixer.pan].left].powMultiplier);
+            v.mixer.panRDb = dbOfGain(kNumberDataLibrary[kMixerPanDataLibrary[mixer.pan].right].powMultiplier);
+            return true;
+        }
+        case panel::KIND_RHYTHM: {
+            snprintf(v.title, sizeof(v.title), "RHYTHM");
+            static const uint16_t kQuantTicks[] = {50, 100, 200, 400, 800, 1600, 3200};  // 1:64 .. 1:1 (800 = 1 beat)
+            v.rhythm.measure = rhythm.measure;
+            v.rhythm.bar = rhythm.bar;
+            v.rhythm.swing = 50;  // no swing in this firmware
+            v.rhythm.loopStart = 1;
+            v.rhythm.loopEnd = rhythm.bar;
+            v.rhythm.swingTicks = 200;
+            v.rhythm.quantTicks = kQuantTicks[(rhythm.quantize < 7) ? rhythm.quantize : 2];
+            v.rhythm.tempo10 = static_cast<uint16_t>(rhythm.tempo * 10);
+            v.rhythm.playBeat = -1;
+            return true;
+        }
+        case panel::KIND_METRO: {
+            snprintf(v.title, sizeof(v.title), "METRONOME");
+            v.metro.mode = metronome.active ? 2 : 0;
+            v.metro.precountBars = metronome.precount ? 1 : 0;
+            v.metro.measure = rhythm.measure;
+            v.metro.rateDiv = 1;
+            v.metro.beatSkip = 0;
+            v.metro.volume = metronome.volume / 100.0f;
+            v.metro.accent = 0.5f;
+            return true;
+        }
+        case panel::KIND_EFFECT: {
+            const uint8_t n = (menu == EFFECT_1_MENU) ? 1 : 0;
+            const Effect& e = effect[n];
+            snprintf(v.title, sizeof(v.title), "EFFECT %u", static_cast<unsigned>(n + 1));
+            const uint8_t type = (e.type < kSubEffectLibrarySize) ? e.type : 0;
+            trimmed(v.name1, sizeof(v.name1), kEffectTypeDataLibrary[type].nameLongR);
+            v.effect.active = e.active ? 1 : 0;
+            v.effect.type = type;
+            v.effect.mix = (e.wetFloat > 1.0f) ? 1.0f : ((e.wetFloat < 0.0f) ? 0.0f : e.wetFloat);
+            panel::EffectView& x = v.effect;
+            switch (type) {
+                case EF_DELAY:
+                    x.a = kDelayTimeDataLibrary[e.delay.aTime].data * beatMs;
+                    x.b = e.delay.bLevel / 100.0f;
+                    x.c = e.delay.cFeedback / 100.0f;
+                    x.d = e.delay.dDamping / 100.0f;
+                    break;
+                case EF_CHORUS:
+                    x.a = kChorusTimeDataLibrary[e.chorus.aTime].data * 1000.0f;
+                    x.b = kChorusFeedbackDataLibrary[e.chorus.bFeedback].data;
+                    x.c = kChorusRateDataLibrary[e.chorus.cRate].data;
+                    x.d = e.chorus.dDepth / 100.0f;
+                    break;
+                case EF_FLANGER:
+                    x.a = kFlangerTimeDataLibrary[e.flanger.aTime].data * 1000.0f;
+                    x.b = kFlangerFeedbackDataLibrary[e.flanger.bFeedback].data;
+                    x.c = kFlangerRateDataLibrary[e.flanger.cRate].data;
+                    x.d = e.flanger.dWidth / 100.0f;
+                    break;
+                case EF_PHASER:
+                    x.a = kPhaserFreqDataLibrary[e.phaser.aStartFreq].data;
+                    x.b = kPhaserFreqDataLibrary[e.phaser.bEndFreq].data;
+                    x.c = kPhaserRateDataLibrary[e.phaser.cRate].data;
+                    x.d = e.phaser.dFeedback / 100.0f;
+                    break;
+                case EF_COMPRESSOR:
+                    x.a = kCompressorThresholdDataLibrary[e.compressor.aThreshold].data;
+                    x.b = kCompressorRateDataLibrary[e.compressor.bRate].data;
+                    x.c = kCompressorAttackTimeDataLibrary[e.compressor.cAttackTime].data * 1000.0f;
+                    x.d = kCompressorReleaseTimeDataLibrary[e.compressor.dReleaseTime].data * 1000.0f;
+                    break;
+                case EF_EXPANDER:
+                    x.a = kExpanderThresholdDataLibrary[e.expander.aThreshold].data;
+                    x.b = kExpanderRateDataLibrary[e.expander.bRate].data;
+                    x.c = kExpanderAttackTimeDataLibrary[e.expander.cAttackTime].data * 1000.0f;
+                    x.d = kExpanderReleaseTimeDataLibrary[e.expander.dReleaseTime].data * 1000.0f;
+                    break;
+                case EF_OVERDRIVE:
+                    x.a = kOverdriveGainDataLibrary[e.overdrive.aGain].data;
+                    x.b = kOverdriveThresholdDataLibrary[e.overdrive.bThreshold].data;
+                    x.c = kOverdriveToneDataLibrary[e.overdrive.cTone].data;
+                    x.d = e.overdrive.dDriveColor / 100.0f;
+                    break;
+                case EF_DISTORTION:
+                    x.a = kDistortionGainDataLibrary[e.distortion.aGain].data;
+                    x.b = kDistortionThresholdDataLibrary[e.distortion.bThreshold].data;
+                    x.c = kDistortionToneDataLibrary[e.distortion.cTone].data;
+                    x.d = e.distortion.dAsym / 100.0f;
+                    break;
+                case EF_BITCRUSHER:
+                default:
+                    x.a = kBitcrusherResolutionDataLibrary[e.bitcrusher.aResolution].data;
+                    x.b = kBitcrusherSampleRateDataLibrary[e.bitcrusher.bSampleRate].data;
+                    x.c = kBitcrusherThresholdDataLibrary[e.bitcrusher.cThreshold].data;
+                    x.d = e.bitcrusher.dSmooth;
+                    break;
+            }
+            return true;
+        }
+        default:
+            return false;
     }
 }
 

@@ -59,6 +59,10 @@ extern "C" TIM_HandleTypeDef htim17;                                    // Sd ch
 extern "C" TIM_HandleTypeDef htim23;                                    // Beat sync timer
 extern "C" TIM_HandleTypeDef htim24;                                    // Limit alert timer
 
+namespace panel {
+struct View;
+}
+
 class Controller {
    private:
     /* Core System Modules --------------------------------------- */
@@ -1282,6 +1286,18 @@ class Controller {
     void lcd_drawSynthLfoGraph();
     void lcd_drawSynthModGraph();                        // v2.05 MOD page
     void lcd_drawDrumGraph(uint8_t page_);               // v2.10 DRUM / SHAPE pages: the hit, drawn from the real engine
+
+    // v2.11 center panel (ControllerPanel.cpp): live graphs over the beat grid in the sound menus
+    uint8_t panelKind = 0;                               // panel::Kind on screen (0 = the beat grid is shown)
+    uint32_t panelTick = 0;
+    bool panelEnabled = true;
+    uint8_t panel_kindForMenu() const;
+    bool panel_buildView(panel::View& v);
+    void panel_open();
+    void panel_close();
+    void panel_forget();
+    void panel_service();
+    const float* lfo_table(uint8_t type_, uint16_t& length_) const;  // ControllerLayer.cpp
     void lcd_updateSynthLfoCursor();                     // main loop: the moving position on the LFO page
     int16_t synthLfoCursorX = -1;
     uint32_t synthLfoCursorTick = 0;

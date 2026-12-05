@@ -4789,3 +4789,11 @@ void Controller::preview_showIndicator(bool show_) {
     }
 }
 
+
+const float* Controller::lfo_table(uint8_t type_, uint16_t& length_) const {
+    /// @brief The waveform table of a global LFO shape (v2.11 center panel). Kept in this file:
+    /// kLfoDataLibrary is 64 KB, and every file that uses it gets its own copy in flash.
+
+    length_ = static_cast<uint16_t>(sizeof(kLfoDataLibrary[0]) / sizeof(kLfoDataLibrary[0][0]));
+    return kLfoDataLibrary[(type_ <= kMaxLfoType) ? type_ : 0];
+}
