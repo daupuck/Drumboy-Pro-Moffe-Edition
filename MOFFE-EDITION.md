@@ -5,7 +5,7 @@ Moffe Edition is **unofficial community firmware** for the Drumboy Pro, based on
 is not affiliated with or endorsed by Randomwaves. This page collects everything that is new
 compared with the factory firmware: what each feature does and how to use it on the device.
 
-- **Current version:** v2.10 — download from the
+- **Current version:** v2.11 — download from the
   [latest release](https://github.com/daupuck/Drumboy-Pro-Moffe-Edition/releases/latest);
   how to install: [README → Install](README.md#install)
 - **User manual:** published by Randomwaves at [randomwaves.io](https://www.randomwaves.io) (it
@@ -27,8 +27,18 @@ compared with the factory firmware: what each feature does and how to use it on 
 > (v1.10); from v2.00, in its test builds: SYNTH layers, erasing on the EUCLID/NOTE pages, DETUNE,
 > SUB, NOISE, DRIVE, GLIDE, WAVE = SAMPLE and SLIDE; AUTOSAVE and resume (v2.01); names for
 > projects and drumkits (v2.02); song transpose (v2.03). **Not yet tested on a device:** the rest of v2.00 (presets,
-> random sounds, AMP and LFO pages, PAD HOLD, VISUALS, the new look), v2.04 (harmony layers), v2.05 (FM, pitch envelope, filter attack), v2.06 and v2.07 (the new visuals), v2.08 (MIDI keyboard, arpeggiator), v2.09 (freeze fixes), v2.10 (drum synth). Each release says what has been tested on hardware;
+> random sounds, AMP and LFO pages, PAD HOLD, VISUALS, the new look), v2.04 (harmony layers), v2.05 (FM, pitch envelope, filter attack), v2.06 and v2.07 (the new visuals), v2.08 (MIDI keyboard, arpeggiator), v2.09 (freeze fixes), v2.10 (drum synth), v2.11 (graphs, swing, new voices). Each release says what has been tested on hardware;
 > please report anything odd in [Issues](../../issues).
+
+## What's new in v2.11 – live graphs, swing and new voices
+
+| | New | What it means for you |
+|---|---|---|
+| 📈 | **[Live graphs](#live-graphs-in-the-menus)** | FILTER, EQ, EFFECT, REVERB, LFO, MIXER, RHYTHM, METRONOME and IO show what your settings do – a filter curve, the delay repeats, the reverb tail – right in the middle of the screen while you turn. |
+| 🗺️ | **[DSP view and ABOUT](#global-dsp-view-and-about)** | In GLOBAL, hold ADD and press HOME: the whole sound engine on one screen (ten LFOs, both filters, both effects, reverb, EQ, mixer), each with a live mini graph. Once more: ABOUT. |
+| 🕺 | **[SWING](#swing)** | METRONOME menu knobs 7 and 8. Every second step comes later, 50–75 %, on a 1:4 to 1:32 grid. Change it any time: the beats stay where you put them. |
+| 🪕 | **[PLUCK, RING, FOLD](#new-synth-voices-pluck-ring-and-fold)** | Three new SYNTH voices on the WAVE knob after FM: a plucked string, ring modulation and a wavefolder, each with its own MOD page knobs and 9 new presets. |
+| 🎚️ | **[24 dB filter](#filter-slope-24-db)** | FILTER 1 and 2 have a steeper SLOPE for big sweeps and dark basses. |
 
 ## What's new in v2.10 – DRUM SYNTH
 
@@ -884,6 +894,72 @@ its TUNE.
 The drum settings are saved with the project, in drumkits and in USER slots. Firmware older than
 v2.10 doesn't know the drums and plays such a layer as a plain SAW synth.
 
+## 14. Live graphs, swing and new voices (v2.11)
+
+### Live graphs in the menus
+When you open **FILTER 1/2, EQ, EFFECT 1/2, REVERB, LFO, MIXER, RHYTHM, METRONOME** or **IO**, the
+beat grid in the middle of the screen turns into a graph of that menu, in physical units (Hz, dB,
+ms). It follows every knob at once and only redraws what changed. The layer names stay on the
+left; the beats come back as soon as you go to another menu. The graphs come from the official
+Randomwaves firmware V1.10 (MIT license), recoloured gold and orange.
+
+| Menu | What you see |
+|---|---|
+| FILTER 1 / 2 | The filter curve over 20 Hz – 20 kHz with the type, slope and mix |
+| EQ | The six bands and their sum |
+| EFFECT 1 / 2 | Delay repeats, chorus / flanger / phaser movement, compressor or expander curve, drive and bitcrusher shapes |
+| REVERB | The tail over 3 seconds with its RT60 |
+| LFO | The selected LFO over two bars |
+| MIXER | Master, limiter ceiling, outputs and pan |
+| RHYTHM | The bar grid with QUANTIZE and SWING |
+| METRONOME | The clicks of a bar |
+| IO | SYNC IN / OUT and MIDI IN / OUT clocks over a bar, MASTER / SLAVE, tempo; a square lights while a clock comes in |
+
+### GLOBAL: DSP view and ABOUT
+In **GLOBAL**, hold **ADD** and press **HOME**. Each press steps on:
+
+1. **DSP view** – the whole sound engine: the ten LFOs on the left (wave, rate, on/off), then
+   FIL 1 / FIL 2 → EFF 1 / EFF 2 / REVERB → EQ → MIX, each box with its setting and a small live
+   graph. Units that are off are greyed out.
+2. **ABOUT** – firmware version, processor, audio chip, SD card use, the SYNC and MIDI setup and
+   the CPU load.
+3. Back to the songs.
+
+HOME alone still starts VISUALS.
+
+### SWING
+**METRONOME menu, knob 7 SWING** (50–75 %) and **knob 8 SWING GRID** (1:4, 1:8, **1:16**, 1:32).
+
+- 50 % is straight; about 58 % is a light shuffle, 66 % a triplet feel, 75 % dotted.
+- Every second step of the grid plays later. The beats are **stored straight** and only play
+  swung, so you can change SWING at any time and everything follows – also what you recorded
+  live with swing on (it is stored straight again).
+- The swing restarts at every bar line. It is saved with the project; projects from older
+  versions load straight.
+
+### New synth voices: PLUCK, RING and FOLD
+Turn **WAVE** (OSC page, knob 1) past FM: **RING**, **FOLD**, **PLUCK**, then the drums. Each one
+uses the three FM knobs of the **MOD** page, renamed for it, and the OSC and MOD pages draw it.
+
+| Voice | MOD knob 1 | MOD knob 2 | MOD knob 5 | Sounds like |
+|---|---|---|---|---|
+| **RING** | **RATIO** of the modulator to the note | **DEPTH**: plain → AM → ring modulation | **DECAY** of the depth (100 = hold) | bells, metal, robot voices |
+| **FOLD** | **SYMMETRY** (tilts the folds) | **FOLD**: how far the sine is driven into the folds | **DECAY** of the folding (100 = hold) | west-coast leads, growling basses |
+| **PLUCK** | **PICK**: where the string is picked (50 % round … 5 % thin) | **BRIGHT**: nylon … steel | **SUSTAIN**: how long it rings (0.15 – 12 s) | banjo, harp, koto, guitar |
+
+- **PLUCK** is a real plucked-string model: every note picks the string, and **SLIDE** glides the
+  ringing string to the next note without picking it again. Choosing PLUCK sets the AMP page so
+  the string can ring out (the display says so).
+- Filter, DRIVE, the AMP page and the LFO work as for the other voices. Softer notes (GHOST,
+  gentle MIDI keys) are duller.
+- **New presets:** BANJO BOB, HARP SEAL, KOTO KID, NYLON NAP, STEEL TOE (PLUCK), RING THING,
+  TIN ROBOT (RING), FOLD GOLD, MEGA FOLD (FOLD). Random sounds sometimes become strings.
+- Saved like any synth sound. Older firmware plays these voices as a SAW.
+
+### Filter SLOPE 24 dB
+FILTER 1 and 2, knob 3 **SLOPE**: 06, 12 and now **24** dB per octave. The steeper slope cuts
+harder above (or below) the cutoff; RESONANCE stays as musical as at 12 dB.
+
 ---
 
 ## Improvements and fixes
@@ -934,6 +1010,7 @@ v2.10 doesn't know the drums and plays such a layer as a plain SAW synth.
 | **v2.01** | **AUTOSAVE** (File menu, knob 5) and **RESUME LAST SESSION?** at power-on; **crash-safe saving** for projects and drumkits; the File menu starts at the current project's slot. |
 | **v2.02** | **Names** for projects and drumkits: shown in LOAD / SAVE / CLEAR, edited with knobs 6–7, or rolled at random with knob 8. |
 | **v2.03** | Song mode **TRANSPOSE** per chain step (ADD + knob 7 in the Rhythm menu): melody layers move along their scale, drums stay. |
+| **v2.11** | **Live graphs** in the FILTER, EQ, EFFECT, REVERB, LFO, MIXER, RHYTHM, METRONOME and IO menus; GLOBAL **DSP view** and **ABOUT** (hold ADD + HOME); **SWING** (METRONOME knobs 7–8); **PLUCK**, **RING** and **FOLD** synth voices with 9 presets; FILTER **SLOPE 24 dB**; the firmware is 66 KB smaller. |
 | **v2.10** | **DRUM SYNTH**: ten synthesized drums on SYNTH layers (KICK, SNARE, TOM, CLAP, HAT, CYMBAL, RIM, COWBELL, CONGA, ZAP), DRUM + SHAPE pages, VARIANCE, CHOKE, ACCENT, drums play notes, 22 drum presets, random drums and variations. |
 | **v2.09** | **Freeze fixes**: the button / audio-chip bus recovers, no endless waits, crashes and hangs restart the device and show a code. |
 | **v2.08** | **MIDI keyboard** plays the selected TONE / SYNTH layer (in key, velocity, held, recorded); **ARP page** in Layer Song: arpeggiator with 5 modes, 5 rates, 1–3 octaves, 5 chords, GATE; MIDI in understands running status and velocity-0 note offs. |

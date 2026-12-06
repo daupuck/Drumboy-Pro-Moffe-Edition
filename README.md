@@ -23,6 +23,21 @@ rolled back to the factory firmware the same way.
 > SD card first** and keep the factory firmware for rolling back. Modifying the firmware may affect
 > your warranty with Randomwaves.
 
+## 📈 New in v2.11: live graphs, swing and new synth voices
+
+- **Live graphs** of your sound in the middle of the screen: filter and EQ curves, delay repeats,
+  compressor and drive curves, the reverb tail, LFO waves, mixer, rhythm, metronome and the SYNC
+  clocks, redrawn as you turn a knob (from the official Randomwaves firmware V1.10).
+- **DSP view and ABOUT:** in GLOBAL, hold ADD and press HOME for an overview of the whole sound
+  engine (all ten LFOs and the signal chain, each with a little live graph), again for ABOUT.
+- **SWING** (METRONOME menu, knobs 7 and 8): 50–75 % on a 1:4 … 1:32 grid; beats stay where you
+  put them and only play later, so you can change it any time.
+- **Three new synth voices:** **PLUCK** (a plucked string: banjo, harp, koto, nylon, steel),
+  **RING** (ring modulation: bells, metal, robots) and **FOLD** (a wavefolder for west-coast
+  leads and basses), with 9 new presets. Plus a **24 dB** setting for both master filters.
+
+→ **[How to use it](MOFFE-EDITION.md#14-live-graphs-swing-and-new-voices-v211)**
+
 ## 🥁 New in v2.10: DRUM SYNTH
 
 - **Ten synthesized drums** on any SYNTH layer: KICK, SNARE, TOM, CLAP, HAT, CYMBAL, RIM, COWBELL,
@@ -173,7 +188,8 @@ the **[CHANGELOG](CHANGELOG.md)**, and each published version has its firmware f
 
 | Version | Highlights |
 |---|---|
-| **v2.10** (latest) | DRUM SYNTH: ten synthesized drums on SYNTH layers (DRUM + SHAPE pages, VARIANCE, CHOKE, ACCENT), 22 drum presets, random drums |
+| **v2.11** (latest) | Live graphs in the menus · GLOBAL DSP view and ABOUT · SYNC panel · SWING · PLUCK, RING and FOLD voices (9 presets) · 24 dB filter slope · 66 KB smaller firmware |
+| v2.10 | DRUM SYNTH: ten synthesized drums on SYNTH layers (DRUM + SHAPE pages, VARIANCE, CHOKE, ACCENT), 22 drum presets, random drums |
 | v2.09 | Freeze fixes: button/codec bus recovery, no endless waits, crashes and hangs restart the device and say so |
 | v2.08 | MIDI keyboard plays the melody layers (in key, velocity, held, recorded) · ARP page: arpeggiator · better MIDI in |
 | v2.07 | VISUALS batch 2: GEISS, MILK TUNNEL, ROBOT DJ, DISCO CROWD, PIANO ROLL, KEY WHEEL (20 styles) |
