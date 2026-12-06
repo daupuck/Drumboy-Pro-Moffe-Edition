@@ -4810,8 +4810,7 @@ void Controller::lcd_drawLayerSong_BeatFillGraphData(uint8_t layerNum_) {
 
 
 /* Center panel views (v2.11) -------------------------------------------------*/
-// Built here because this file already holds the value tables the menus show (Global.h tables
-// are copied into every file that uses them, so a new file would add them to the flash again).
+// Built here next to the menus that show the same values.
 
 namespace {
 

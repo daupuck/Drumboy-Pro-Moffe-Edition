@@ -1,7 +1,7 @@
 #ifndef __LFODATA_H_
 #define __LFODATA_H_
 
-const float kLfoDataLibrary[5][3200] = {
+inline const float kLfoDataLibrary[5][3200] = {
     // sine
     {0.5000000f, 0.5009817f, 0.5019635f, 0.5029452f, 0.5039270f, 0.5049087f, 0.5058903f, 0.5068720f,
     0.5078537f, 0.5088353f, 0.5098168f, 0.5107984f, 0.5117799f, 0.5127613f, 0.5137427f, 0.5147241f,

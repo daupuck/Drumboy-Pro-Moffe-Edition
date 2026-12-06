@@ -57,6 +57,10 @@ Center panel graphs, GLOBAL DSP view and ABOUT, SYNC panel, SWING, PLUCK. `kVers
 - **GLOBAL ABOUT**: held ADD + HOME in GLOBAL now steps songs -> DSP view -> ABOUT -> songs. ABOUT
   shows firmware, base, processor, audio, SD card (cached space, no FAT scan), SYNC IN / OUT,
   MIDI IN / OUT and CPU load / peak (values redraw when they change), plus credits.
+- **Flash -66 KB**: the tables in `Global.h` (and `Lfo.h`, `Metronome.h`) are now C++17 `inline`
+  variables. A namespace-scope `const` table has internal linkage, so every .cpp that used one had
+  its own copy (kNumberDataLibrary six times, sinTable four, ...). Same values, same code; the map
+  file now shows no duplicated table. Flash 818/896 KB (was 883).
 - RAM: column tables and compose buffers in DTCM (`PANEL_RAM`, ~9.5 KB; DTCM 114/128 KB).
   Flash +30 KB (866/896 KB).
 - `Tests/test_panel.cpp`: every panel (and the DSP view) stays inside its area, an update equals a fresh draw, and
