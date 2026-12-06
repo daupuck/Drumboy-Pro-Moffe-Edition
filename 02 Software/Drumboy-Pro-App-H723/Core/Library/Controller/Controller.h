@@ -1409,6 +1409,7 @@ class Controller {
     void lcd_drawMetro_PreviewData();
     void lcd_drawMetro_PreviewLevelData();
     void lcd_drawMetro_SwingData();
+    void lcd_drawPluckGraph(uint8_t page_);
     void lcd_drawMetro_SwingGridData();
     void layerSong_moveSelectedBeat(bool direction_);
     void layerSong_shiftAllBeats(bool direction_);

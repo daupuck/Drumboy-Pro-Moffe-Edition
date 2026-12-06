@@ -2592,15 +2592,28 @@ void Controller::synth_change(EncoderFunc function_, bool up_) {
     }
     const bool wasDrum = synth::isDrum(p.wave);
     const uint8_t oldWave = p.wave;
-    if (wasDrum) synthStatus[0] = 0;  // v2.10: a turned knob replaces the last message on the drum pages
+    if (wasDrum || (oldWave == synth::kPluck)) synthStatus[0] = 0;  // v2.10: a turned knob replaces the last message (drum / PLUCK graphs)
     if (choice != nullptr) {
         if (*choice >= count) *choice = 0;  // never index past a table
-        if (up_ && (*choice < count - 1)) {
+        if (function_ == ENC_SYNTH_WAVE) {
+            // v2.11: in knob order (synth::kWaveOrder: PLUCK after FM, then the drums)
+            const uint8_t next = synth::waveStep(p.wave, up_);
+            if (next == p.wave) return;
+            p.wave = next;
+        } else if (up_ && (*choice < count - 1)) {
             (*choice)++;
         } else if (!up_ && (*choice > 0)) {
             (*choice)--;
         } else {
             return;
+        }
+        // v2.11 PLUCK: a string rings by itself; an AMP page made for a short synth note would cut it.
+        if ((function_ == ENC_SYNTH_WAVE) && (p.wave == synth::kPluck) && (oldWave != synth::kPluck)) {
+            const bool changed = (p.attack > 5) || (p.sustain < 100) || (p.release < 55);
+            if (p.attack > 5) p.attack = 0;
+            p.sustain = 100;
+            if (p.release < 55) p.release = 55;
+            if (changed) snprintf(synthStatus, sizeof(synthStatus), "PLUCK: AMP SET TO RING");  // shown under the graph
         }
         if (function_ == ENC_SYNTH_PAD_HOLD) {
             note_releaseHeld();  // switching HOLD off must not leave a note hanging

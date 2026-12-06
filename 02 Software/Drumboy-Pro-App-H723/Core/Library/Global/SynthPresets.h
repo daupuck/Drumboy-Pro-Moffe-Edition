@@ -51,6 +51,14 @@ constexpr Params withFm(Params p, uint8_t ratio, uint8_t amount, uint8_t decay) 
     p.fmDecay = decay;
     return p;
 }
+// v2.11 PLUCK: a plucked string with PICK (index into pluck::kPick), BRIGHT and SUSTAIN.
+constexpr Params withPluck(Params p, uint8_t pick, uint8_t bright, uint8_t sustain) {
+    p.wave = kPluck;
+    p.fmRatio = pick;
+    p.fmAmount = bright;
+    p.fmDecay = sustain;
+    return p;
+}
 constexpr Params withPitchEnv(Params p, uint8_t amount, uint8_t decay) {
     p.pitchEnv = amount;
     p.pitchDecay = decay;
@@ -116,6 +124,7 @@ inline constexpr Preset kFactoryPresets[] = {
     {"ACID TRIP",  makeParams(pSAW, 20, 75, 75, 25, 40, 40, 0, 0, 0, pLTRI, 5, 0, pCUT, 0, 10, 50, 100, 13, pLP24)},     // 303-style acid bass
     {"ALIEN SPA",  makeParams(pTRI, 50, 60, 0, 40, 100, 0, 40, 0, 10, pLSIN, 8, 40, pPIT, 0, 70, 60, 90, 80, pBP)},      // warbling band-pass pad
     {"BAD PENNY",  makeParams(pSQR, 45, 30, 60, 20, 40, 20, 0, 0, 0, pLTRI, 5, 0, pCUT, 0, 0, 40, 0, 30, pLP12)},        // hollow square pluck
+    {"BANJO BOB",  withPluck(makeParams(pSAW, 100, 0, 10, 20, 60, 0, 0, 0, 0, pLTRI, 5, 0, pCUT, 0, 0, 50, 100, 50, pLP24), 12, 88, 22)},  // banjo: picked at the bridge, bright, short
     {"BANSHEE",    makeParams(pSAW, 55, 85, 50, 45, 85, 80, 40, 0, 0, pLTRI, 5, 0, pCUT, 0, 10, 50, 100, 30, pLP24)},    // screaming resonant lead
     {"BEE SWARM",  makeParams(pSAW, 50, 40, 0, 30, 100, 30, 100, 0, 20, pLRND, 0, 30, pPIT, 0, 30, 50, 100, 40, pBP)},   // buzzing jittery drone
     {"BELL TOWER", withFm(makeParams(pSIN, 100, 0, 0, 30, 30, 0, 0, 0, 0, pLTRI, 5, 0, pCUT, 0, 0, 85, 0, 85, pLP24), 8, 55, 60)}, // FM church bell (3.5:1)
@@ -148,12 +157,14 @@ inline constexpr Preset kFactoryPresets[] = {
     {"GLASS HARP", makeParams(pSIN, 90, 20, 0, 30, 30, 0, 10, 0, 0, pLSIN, 5, 10, pPIT, 0, 0, 85, 0, 85, pLP12)},        // glassy bell
     {"GOLD RUSH",  makeParams(pSAW, 70, 30, 40, 35, 70, 20, 60, 0, 0, pLSIN, 4, 15, pPIT, 0, 10, 60, 70, 45, pLP12)},    // bright detuned lead
     {"GONG SHOW",  withFm(makeParams(pSIN, 100, 0, 0, 30, 30, 0, 0, 0, 0, pLTRI, 5, 0, pCUT, 0, 0, 95, 0, 95, pLP24), 2, 70, 75)}, // gong (1.41:1, inharmonic)
+    {"HARP SEAL",  withPluck(makeParams(pSAW, 85, 0, 10, 30, 100, 0, 0, 0, 0, pLTRI, 5, 0, pCUT, 0, 0, 50, 100, 70, pLP12), 0, 42, 58)},  // harp: picked in the middle, soft, long
     {"HONKY BONK", makeParams(pSQR, 50, 15, 40, 30, 40, 10, 30, 0, 0, pLTRI, 5, 0, pCUT, 0, 0, 60, 0, 45, pLP24)},       // out-of-tune piano
     {"HYPERDRIVE", makeParams(pSAW, 40, 60, 80, 30, 80, 90, 50, 30, 0, pLSAW, 3, 50, pCUT, 1, 0, 50, 100, 25, pLP24)},   // aggressive driven lead
     {"ICE PALACE", withFm(makeParams(pSIN, 100, 0, 0, 30, 40, 0, 20, 0, 0, pLSIN, 5, 10, pPIT, 0, 0, 80, 0, 85, pLP24), 6, 35, 55)}, // crystal (2.76:1)
     {"JELLYFISH",  makeParams(pTRI, 45, 70, 30, 50, 100, 10, 30, 0, 0, pLSIN, 7, 40, pCUT, 0, 60, 60, 80, 80, pLP12)},   // wobbly soft pad
     {"KALIMBA",    withFm(makeParams(pSIN, 100, 0, 0, 30, 30, 0, 0, 0, 0, pLTRI, 5, 0, pCUT, 0, 0, 45, 0, 40, pLP24), 10, 25, 15)}, // thumb piano (5:1, short)
     {"KAZOO KING", makeParams(pSQR, 55, 60, 20, 30, 80, 40, 10, 0, 10, pLSIN, 4, 15, pPIT, 0, 10, 50, 100, 15, pBP)},    // kazoo
+    {"KOTO KID",   withPluck(makeParams(pSAW, 100, 10, 0, 30, 70, 0, 0, 0, 0, pLSIN, 3, 18, pPIT, 1, 0, 50, 100, 60, pLP24), 9, 70, 45)},  // koto: bright pick with a little vibrato
     {"LASER CAT",  makeParams(pSAW, 85, 80, 0, 30, 30, 30, 0, 0, 0, pLSAW, 2, 80, pPIT, 1, 0, 30, 0, 20, pLP24)},        // slower laser
     {"LOG DRUM",   withPitchEnv(withFm(makeParams(pSIN, 100, 0, 0, 30, 20, 0, 0, 0, 0, pLTRI, 5, 0, pCUT, 0, 0, 40, 0, 35, pLP24), 4, 30, 15), 12, 20)}, // amapiano log drum
     {"LOUNGE LIZ", makeParams(pTRI, 55, 10, 30, 40, 70, 10, 25, 0, 0, pLSIN, 6, 15, pLEV, 0, 5, 75, 30, 55, pLP24)},     // electric piano with a little tremolo
@@ -162,6 +173,7 @@ inline constexpr Preset kFactoryPresets[] = {
     {"MORDOR",     makeParams(pTRI, 30, 30, 20, 80, 100, 20, 60, 30, 0, pLSIN, 10, 20, pCUT, 0, 85, 70, 90, 90, pLP24)}, // dark pad
     {"NINJA STAR", makeParams(pSQR, 90, 30, 0, 30, 10, 0, 50, 0, 50, pLSAW, 1, 100, pCUT, 1, 0, 20, 0, 25, pHP)},        // swoosh
     {"NOODLE ARM", makeParams(pSAW, 50, 40, 30, 40, 90, 20, 30, 0, 0, pLSIN, 3, 25, pPIT, 0, 30, 50, 100, 40, pLP24)},   // wobbly slow lead
+    {"NYLON NAP",  withPluck(makeParams(pSAW, 80, 0, 15, 30, 90, 0, 0, 0, 0, pLTRI, 5, 0, pCUT, 0, 0, 50, 100, 60, pLP24), 3, 28, 50)},  // nylon guitar: dark, round
     {"OCTOPUS",    makeParams(pSAW, 30, 80, 70, 30, 60, 30, 40, 0, 0, pLRND, 3, 40, pCUT, 0, 0, 50, 60, 30, pLP12)},     // squelchy random-filter bass
     {"PANIC BOT",  makeParams(pSQR, 60, 70, 0, 30, 60, 40, 0, 0, 0, pLSQR, 0, 90, pPIT, 0, 0, 50, 100, 15, pLP24)},      // alarm trill
     {"PEW PEW",    makeParams(pSQR, 80, 70, 0, 30, 30, 20, 0, 0, 0, pLSAW, 1, 100, pCUT, 1, 0, 30, 0, 20, pLP24)},       // laser zap
@@ -176,6 +188,7 @@ inline constexpr Preset kFactoryPresets[] = {
     {"SPACE TAXI", makeParams(pSAW, 45, 40, 30, 40, 90, 20, 60, 20, 0, pLTRI, 7, 35, pCUT, 0, 20, 60, 90, 50, pLP24)},   // sweeping synth-pop lead
     {"SQUARE GUY", makeParams(pSQR, 60, 20, 25, 40, 70, 20, 20, 0, 0, pLTRI, 5, 0, pCUT, 0, 10, 50, 100, 30, pLP24)},    // square lead
     {"STARGATE",   makeParams(pSAW, 25, 60, 0, 30, 100, 10, 60, 0, 0, pLTRI, 10, 70, pCUT, 0, 70, 50, 100, 85, pLP24)},  // slow filter-sweep pad
+    {"STEEL TOE",  withPluck(makeParams(pSAW, 100, 0, 0, 30, 100, 12, 0, 0, 0, pLTRI, 5, 0, pCUT, 0, 0, 50, 100, 65, pLP24), 6, 92, 66)},  // steel string: bright, rings long, a touch of drive
     {"STORMBORN",  makeParams(pSIN, 50, 70, 0, 30, 100, 0, 0, 0, 100, pLSIN, 8, 50, pCUT, 0, 80, 50, 100, 85, pBP)},    // wind
     {"SUNNY DAY",  makeParams(pTRI, 70, 10, 20, 30, 70, 0, 30, 0, 0, pLSIN, 5, 10, pLEV, 0, 15, 50, 90, 40, pLP12)},     // bright gentle keys
     {"THICC BASS", makeParams(pSAW, 30, 30, 50, 35, 60, 50, 40, 60, 0, pLTRI, 5, 0, pCUT, 0, 10, 50, 100, 15, pLP24)},   // fat detuned bass + sub
@@ -387,6 +400,17 @@ inline Params randomSound(uint32_t& seed) {
         p.fmDecay = randomBetween(seed, 10, 70);
         p.cutoff = randomBetween(seed, 55, 100);  // FM makes its own brightness
     }
+    // v2.11 ...and some plucks a real plucked string (PLUCK: PICK, BRIGHT, SUSTAIN).
+    if ((family == 2) && (p.wave != kFm) && chance(seed, 30)) {
+        p.wave = kPluck;
+        p.fmRatio = randomBetween(seed, 0, 15);
+        p.fmAmount = randomBetween(seed, 25, 95);
+        p.fmDecay = randomBetween(seed, 20, 70);
+        p.attack = 0;
+        p.sustain = 100;
+        if (p.release < 50) p.release = randomBetween(seed, 50, 75);
+        p.cutoff = randomBetween(seed, 70, 100);  // the string makes its own brightness
+    }
     // ...and some basses and plucks a short pitch drop at the start.
     if (((family == 0) || (family == 2)) && chance(seed, 15)) {
         p.pitchEnv = randomBetween(seed, 10, 40);
@@ -452,10 +476,10 @@ inline uint8_t mutateSound(Params& p, uint32_t& seed) {
         p = sanitize(p);
         return changed;
     }
-    // v2.05: an FM sound may also move its FM depth and decay.
+    // v2.05: an FM sound may also move its FM depth and decay (v2.11: PLUCK its BRIGHT and SUSTAIN).
     uint8_t* fields[14] = {&p.cutoff, &p.resonance, &p.envAmount, &p.decay, &p.drive, &p.detune, &p.sub,
                            &p.attack, &p.ampDecay, &p.sustain, &p.release, &p.lfoDepth, &p.fmAmount, &p.fmDecay};
-    const uint8_t fieldCount = (p.wave == kFm) ? 14 : 12;
+    const uint8_t fieldCount = ((p.wave == kFm) || (p.wave == kPluck)) ? 14 : 12;
     uint8_t changed = 0;
     uint16_t used = 0;
     for (uint8_t c = 0; c < 3; c++) {

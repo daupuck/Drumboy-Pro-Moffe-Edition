@@ -5,7 +5,7 @@ SD-card package is named after it). Rolling back = installing an older package.
 
 ## v2.11 (in progress, not hardware-tested)
 
-Center panel graphs, GLOBAL DSP view, SWING. `kVersionMinor` 11.
+Center panel graphs, GLOBAL DSP view, SWING, PLUCK. `kVersionMinor` 11.
 
 - **`Core/Library/Panel/`**: the panel renderer and shared graphs of the official Randomwaves
   firmware V1.10 (`common/panel`, MIT; credited in NOTICE), recoloured to Gold Rush (`kAccent` gold,
@@ -38,6 +38,19 @@ Center panel graphs, GLOBAL DSP view, SWING. `kVersionMinor` 11.
   784-786 (layer 3's asset entry tail, 'W' marker): older files and older firmware are unaffected.
   The RHYTHM panel shows the swing. `Tests/test_swing.cpp`: monotonic, bar-safe, inverse, and a
   simulated sequencer plays every beat once, in order, for every setting.
+- **PLUCK** (`Global/PluckVoice.h`, new): a plucked string (Karplus-Strong) as a SYNTH WAVE, on
+  the WAVE knob right after FM. The MOD page knobs become PICK (where the string is picked, 50 %
+  round .. 5 % thin), BRIGHT and SUSTAIN (0.15-12 s ring). The loop filter is the symmetric 3-tap
+  low-pass, exactly one sample of delay at any brightness, so the string is in tune (within 6 cents
+  up to 1.3 kHz). The pick burst is made sample by sample during the first period (two noise
+  generators, the second PICK samples behind, form the pick comb), so many layers picking on one
+  tick cost no extra CPU. SLIDE glides the ringing string without a new pick. Filter, DRIVE, AMP
+  and LFO work as usual; choosing PLUCK sets the AMP page to ring (status message). One delay line
+  per voice plus one for the graph in free SDRAM (`RAM_PLUCK_ADDRESS`, 11 x 8 KB). Wave number 16,
+  after the drums, so saved files keep their waves (older firmware plays it as a saw). OSC / MOD
+  pages draw the real string over its ring time. Five presets (BANJO BOB, HARP SEAL, KOTO KID,
+  NYLON NAP, STEEL TOE); random "pluck" sounds become strings now and then.
+  `Tests/test_pluck.cpp`: tuning, ring time, brightness, bounds, level, voice life, SLIDE, knob order.
 - RAM: column tables and compose buffers in DTCM (`PANEL_RAM`, ~9.5 KB; DTCM 114/128 KB).
   Flash +30 KB (866/896 KB).
 - `Tests/test_panel.cpp`: every panel (and the DSP view) stays inside its area, an update equals a fresh draw, and

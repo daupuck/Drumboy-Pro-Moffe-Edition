@@ -3876,6 +3876,10 @@ void Controller::lcd_drawSynthPage(uint8_t layerNum_) {
             char header[kMenuHeaderTextSize + 1];
             snprintf(header, sizeof(header), "%-10.10s", m.knob[f - ENC_DRUM_A]);
             lcd.drawText(header, kMenuHeaderTextSize, kMenuHeaderX[slots[i]], kMenuHeaderY[slots[i]]);
+        } else if ((layerLibrary[layerNum_].synth.wave == synth::kPluck) && ((f == ENC_SYNTH_FM_RATIO) || (f == ENC_SYNTH_FM_AMOUNT) || (f == ENC_SYNTH_FM_DECAY))) {
+            // v2.11 PLUCK: the FM knobs play the string
+            static const char* const kPluckHeader[3] = {"PICK      ", "BRIGHT    ", "SUSTAIN   "};
+            lcd.drawText(kPluckHeader[f - ENC_SYNTH_FM_RATIO], kMenuHeaderTextSize, kMenuHeaderX[slots[i]], kMenuHeaderY[slots[i]]);
         } else {
             lcd.drawText(kEncoderFuncDataLibrary[f].funcHeader, kMenuHeaderTextSize, kMenuHeaderX[slots[i]], kMenuHeaderY[slots[i]]);
         }
@@ -3957,14 +3961,24 @@ void Controller::lcd_drawSynthData(uint8_t slot_) {
         case ENC_SYNTH_AMP_DECAY: value = p.ampDecay; break;
         case ENC_SYNTH_SUSTAIN: value = p.sustain; break;
         case ENC_SYNTH_RELEASE: value = p.release; break;
-        // MOD page (v2.05)
+        // MOD page (v2.05; v2.11 PLUCK: PICK position along the string, BRIGHT, SUSTAIN in seconds)
         case ENC_SYNTH_FM_RATIO:
-            snprintf(buffer, sizeof(buffer), "%s:1", synth::kFmRatioNames[p.fmRatio]);
+            if (p.wave == synth::kPluck) {
+                snprintf(buffer, sizeof(buffer), "%d%%", static_cast<int>(pluck::kPick[p.fmRatio & 15] * 100.0f + 0.5f));
+            } else {
+                snprintf(buffer, sizeof(buffer), "%s:1", synth::kFmRatioNames[p.fmRatio]);
+            }
             name = buffer;
             break;
         case ENC_SYNTH_FM_AMOUNT: value = p.fmAmount; break;
         case ENC_SYNTH_FM_DECAY:
-            if (p.fmDecay >= synth::kMaxParam) name = "HOLD";
+            if (p.wave == synth::kPluck) {
+                const int tenths = static_cast<int>(pluck::sustainSeconds(p.fmDecay) * 10.0f + 0.5f);
+                snprintf(buffer, sizeof(buffer), "%d.%d S", tenths / 10, tenths % 10);
+                name = buffer;
+            } else if (p.fmDecay >= synth::kMaxParam) {
+                name = "HOLD";
+            }
             value = p.fmDecay;
             break;
         case ENC_SYNTH_PITCH_ENV:
@@ -4163,6 +4177,66 @@ void Controller::lcd_drawSynthLfoGraph() {
     synthLfoCursorX = -1;  // the graph was redrawn: no old cursor to erase
 }
 
+void Controller::lcd_drawPluckGraph(uint8_t page_) {
+    /// @brief OSC / MOD page with WAVE = PLUCK (v2.11): one picked note (C4) by the real string
+    /// engine, without filter and AMP, at a reduced rate, drawn as its outline over its ring time
+    /// (at most 4 s), with PICK and the time on the right and a hint (or the last message) below.
+
+    const synth::Params p = synth::sanitize(layerLibrary[selectedLayerNum].synth);
+    const float ring = pluck::sustainSeconds(p.fmDecay);
+    const float seconds = (ring > 4.0f) ? 4.0f : ring;
+    char info[32];
+    snprintf(info, sizeof(info), "PLUCK  PICK %d%%  %d.%d S", static_cast<int>(pluck::kPick[p.fmRatio & 15] * 100.0f + 0.5f),
+             static_cast<int>(ring * 10.0f + 0.5f) / 10, static_cast<int>(ring * 10.0f + 0.5f) % 10);
+    lcd.setFont(FONT_05x07);
+    lcd.setAlignment(RIGHT);
+    lcd.setForeColor(GRAY_75);
+    lcd.drawText(info, static_cast<uint8_t>(strlen(info)), kBeatGraphEndX, kBeatGraphStartY + 2);
+    lcd.setAlignment(LEFT);
+
+    const uint16_t top = kBeatGraphStartY + 12;
+    const uint16_t bottom = kBeatGraphEndY - 10;
+    const uint16_t mid = top + ((bottom - top) / 2);
+    const float half = static_cast<float>((bottom - top) / 2);
+    // About 24000 samples (a few ms), at a rate that keeps C4 inside the delay line.
+    float rate = 24000.0f / seconds;
+    if (rate > kAudioSampleRate) rate = kAudioSampleRate;
+    if (rate < 3000.0f) rate = 3000.0f;
+    pluck::State st;
+    st.buf = reinterpret_cast<float*>(RAM_PLUCK_ADDRESS + (kLayerLibrarySize * kPluckBufferBytes));  // the graph's own line
+    memset(st.buf, 0, kPluckBufferBytes);
+    const float period = pluck::period(synth::kC4Hz / rate);
+    pluck::pick(st, period, p.fmAmount, p.fmRatio, 1.0f, 0x1234567u);  // the same picture every time
+    const float a = pluck::loopCoef(p.fmAmount);
+    const float gain = pluck::loopGain(ring, period, rate);
+    const uint32_t total = static_cast<uint32_t>(seconds * rate);
+    lcd.setForeColor(GRAY_25);
+    lcd.drawHLine(kBeatGraphStartX, mid, kBeatGraphWidth);
+    lcd.setForeColor(kAccentColor);
+    uint32_t done = 0;
+    for (uint16_t x = 0; x < kBeatGraphWidth; x++) {
+        const uint32_t until = (static_cast<uint32_t>(x) + 1) * total / kBeatGraphWidth;
+        float lo = 0.0f, hi = 0.0f;
+        while (done < until) {
+            const float y = pluck::tick(st, period, gain, a) * 0.8f;
+            if (y < lo) lo = y;
+            if (y > hi) hi = y;
+            done++;
+        }
+        if (hi > 1.0f) hi = 1.0f;
+        if (lo < -1.0f) lo = -1.0f;
+        const uint16_t y0 = static_cast<uint16_t>(mid - static_cast<int>(hi * half));
+        const uint16_t y1 = static_cast<uint16_t>(mid - static_cast<int>(lo * half));
+        lcd.drawVLine(kBeatGraphStartX + x, y0, static_cast<uint16_t>(y1 - y0 + 1));
+    }
+
+    const char* hint = (page_ == SYNTH_PAGE_MOD) ? "SLIDE GLIDES THE STRING ON" : "MOD PAGE: PICK  BRIGHT  SUSTAIN";
+    const bool status = (synthStatus[0] != 0);
+    const char* text = status ? synthStatus : hint;
+    lcd.setForeColor(status ? kAccent2Color : GRAY_50);
+    lcd.drawText(text, static_cast<uint8_t>(strlen(text)), kBeatGraphStartX, kBeatGraphEndY - 6);
+}
+
 void Controller::lcd_drawSynthModGraph() {
     /// @brief MOD page (v2.05): on the left one cycle of the FM wave at its full depth (or a
     /// hint that FM needs WAVE = FM), on the right the pitch drop (gold) and the filter
@@ -4344,6 +4418,10 @@ void Controller::lcd_drawSynthGraph() {
     }
     if (drumPage) {
         lcd_drawDrumGraph(page);
+        return;
+    }
+    if ((p.wave == synth::kPluck) && ((page == SYNTH_PAGE_OSC) || (page == SYNTH_PAGE_MOD))) {
+        lcd_drawPluckGraph(page);  // v2.11
         return;
     }
     if ((page == SYNTH_PAGE_AMP) && synth::isDrum(p.wave)) {

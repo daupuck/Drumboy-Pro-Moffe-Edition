@@ -374,6 +374,14 @@ const uint32_t kChorusByteSize                      = kChorusSize * 4;
 static_assert(RAM_PREVIEW_ADDRESS >= RAM_CHORUS_ADDRESS + (2 * kChorusByteSize), "preview buffer overlaps the chorus buffers");
 static_assert(RAM_PREVIEW_ADDRESS + kSampleByteSize <= 0xC0FB9640, "preview buffer overlaps the image area");
 
+/* PLUCK strings (v2.11, PluckVoice.h): one delay line per SYNTH voice plus one for the menu graph,
+   in the rest of the same gap (preview end 0xC0F92600 .. images 0xC0FB9640). Zeroed at boot. */
+#define RAM_PLUCK_ADDRESS                           0xC0F92600                  // 11 x 8.192 bytes
+const uint32_t kPluckBufferBytes                    = 2048 * 4;                 // pluck::kBufferSize floats
+const uint8_t kPluckBufferCount                     = 11;                       // 10 voices + the graph
+static_assert(RAM_PLUCK_ADDRESS >= RAM_PREVIEW_ADDRESS + kSampleByteSize, "pluck buffers overlap the preview buffer");
+static_assert(RAM_PLUCK_ADDRESS + (kPluckBufferCount * kPluckBufferBytes) <= 0xC0FB9640, "pluck buffers overlap the image area");
+
 const uint16_t kPreviewDebounceMs                   = 150;    // knob must rest this long before a preview starts
 const uint32_t kPreviewChunkBytes                   = 6144;   // SD bytes per main-loop step (multiple of every frame size)
 const uint32_t kPreviewStopTimeoutMs                = 3;      // wait for the audio ISR to fade the preview out
