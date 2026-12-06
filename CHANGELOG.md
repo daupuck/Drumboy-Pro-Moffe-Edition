@@ -20,9 +20,18 @@ Center panel graphs. `kVersionMinor` 11.
   Global.h tables are copied into every file that uses them) converts the v1.01 settings into
   physical units. The LFO table (64 KB) is reached through `lfo_table()` in `ControllerLayer.cpp`
   for the same reason. Rhythm has no swing or loop in this firmware (shown straight, whole song).
+- **GLOBAL DSP view** (`Panel/FlowGraph.*`, new): in GLOBAL, hold ADD and press HOME to swap the
+  songs for an overview of the whole sound engine, the same again gives the songs back (HOME alone
+  still starts VISUALS). Ten LFO boxes (wave, rate, on/off) and the signal chain FIL 1 / FIL 2 ->
+  EFF 1 / EFF 2 / REVERB -> EQ -> MIX, each box with a small live graph of its settings (filter
+  and EQ response, delay repeats, compressor curve, drive, reverb tail, master/limiter) and
+  greyed out while off. Layout after the V1.10 GLOBAL DSP view, rewritten as a hardware-free
+  renderer; only boxes whose settings changed are redrawn. `panel_buildView()` now shares its
+  filter / EQ / reverb / effect conversion with `panel_buildFlow()`. Flash +8 KB (874/896 KB),
+  RAM_D1 +0.4 KB.
 - RAM: column tables and compose buffers in DTCM (`PANEL_RAM`, ~9.5 KB; DTCM 114/128 KB).
   Flash +30 KB (866/896 KB).
-- `Tests/test_panel.cpp`: every panel stays inside its area, an update equals a fresh draw, and
+- `Tests/test_panel.cpp`: every panel (and the DSP view) stays inside its area, an update equals a fresh draw, and
   `./test_panel <folder>` writes PNG previews. `Tests/host/main.h` lets tests include the LCD fonts
   (CI adds `-I"02 Software/Tests/host"`).
 

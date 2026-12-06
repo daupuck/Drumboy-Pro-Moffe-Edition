@@ -61,6 +61,7 @@ extern "C" TIM_HandleTypeDef htim24;                                    // Limit
 
 namespace panel {
 struct View;
+struct FlowView;
 }
 
 class Controller {
@@ -1291,8 +1292,11 @@ class Controller {
     uint8_t panelKind = 0;                               // panel::Kind on screen (0 = the beat grid is shown)
     uint32_t panelTick = 0;
     bool panelEnabled = true;
+    bool panelFlow = false;                              // GLOBAL shows the DSP view instead of the songs (held ADD + HOME)
     uint8_t panel_kindForMenu() const;
     bool panel_buildView(panel::View& v);
+    void panel_buildFlow(panel::FlowView& v);
+    void panel_toggleFlow();
     void panel_open();
     void panel_close();
     void panel_forget();

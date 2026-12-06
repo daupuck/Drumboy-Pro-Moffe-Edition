@@ -14,6 +14,7 @@ Third-party components included in this repository keep their own licenses:
 Center panel graphs (Randomwaves Drumboy-Pro firmware V1.10, common/panel)
   02 Software/Drumboy-Pro-App-H723/Core/Library/Panel/
   Copyright (c) 2026 Randomwaves. License: MIT. Recoloured and adapted for Moffe Edition.
+  FlowGraph.* (GLOBAL DSP view) follows the layout of the V1.10 GLOBAL DSP view; rewritten for Moffe Edition.
 
 STM32H7xx HAL driver (STMicroelectronics)
   02 Software/Drumboy-Pro-*-H723/Drivers/STM32H7xx_HAL_Driver/

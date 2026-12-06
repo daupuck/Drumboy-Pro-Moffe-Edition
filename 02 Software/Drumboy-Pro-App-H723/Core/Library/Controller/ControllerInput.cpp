@@ -695,8 +695,13 @@ void Controller::keyboard_action() {
                                 break;
 
                             case KEY_CENTER:
-                                // HOME on the home screen: VISUALS mode (v1.14).
-                                if (!alertFlag) (menu == GLOBAL_MENU) ? visual_enter() : global_select();
+                                // HOME on the home screen: VISUALS mode (v1.14). Held ADD + HOME there: the DSP view (v2.11).
+                                if (alertFlag) break;
+                                if ((menu == GLOBAL_MENU) && keyboard.shiftKeyPress) {
+                                    panel_toggleFlow();
+                                } else {
+                                    (menu == GLOBAL_MENU) ? visual_enter() : global_select();
+                                }
                                 break;
 
                             case KEY_ADD:

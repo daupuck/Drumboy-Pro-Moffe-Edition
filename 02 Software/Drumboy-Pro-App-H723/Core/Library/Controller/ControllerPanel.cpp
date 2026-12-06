@@ -1,4 +1,5 @@
 #include "Controller.h"
+#include "FlowGraph.h"
 #include "Panel.h"
 
 // v2.11 CENTER PANEL: live graphs of the sound in the FILTER, EQ, EFFECT, REVERB, LFO, MIXER,
@@ -7,6 +8,8 @@
 // turns the Moffe/v1.01 settings into their views (physical units) and decides when the panel is
 // open. panel_service() runs in the main loop: it builds the view of the current menu and redraws
 // only the pixels that changed, so no setter needs to know about the panel.
+// Held ADD + HOME shows the DSP view (FlowGraph: every LFO and the whole signal chain) in GLOBAL
+// instead of the songs; the same again gives the songs back.
 
 namespace {
 
@@ -26,6 +29,7 @@ class LcdPanelSurface : public panel::Surface {
 
 LcdPanelSurface panelSurface;
 panel::Renderer panelRenderer(panelSurface);
+panel::FlowRenderer flowRenderer(panelSurface);
 
 // Panel area (the beat grid right of the layer names; y 130 and y 440 are the outer layer lines).
 const uint16_t kPanelAreaX = 305;
@@ -49,21 +53,32 @@ uint8_t Controller::panel_kindForMenu() const {
         case MIXER_MENU: return panel::KIND_MIXER;
         case RHYTHM_MENU: return panel::KIND_RHYTHM;
         case METRO_MENU: return panel::KIND_METRO;
+        case GLOBAL_MENU: return panelFlow ? panel::KIND_FLOW : static_cast<uint8_t>(panel::KIND_NONE);
         default: return panel::KIND_NONE;
     }
 }
 
 void Controller::panel_open() {
-    /// @brief Clears the beat grid area and draws the panel from scratch.
+    /// @brief Clears the beat grid area and draws the panel of the menu from scratch.
 
+    const uint8_t want = panel_kindForMenu();
     panel::View view;
-    if (!panel_buildView(view)) return;
-    panelKind = view.kind;
+    panel::FlowView flow;
+    if (want == panel::KIND_FLOW) {
+        panel_buildFlow(flow);
+    } else if (!panel_buildView(view)) {
+        return;
+    }
+    panelKind = want;
     lcd.setBackColor(BLACK);
     lcd.clearRect(kPanelAreaX, kPanelAreaY, kPanelAreaW, kPanelAreaH);
     for (uint8_t l = 0; l < kLayerLibrarySize; l++) lcd_drawLayerBox(l);  // the lines now stop at the layer names
     panelSurface.lcd = &lcd;
-    panelRenderer.open(view);
+    if (want == panel::KIND_FLOW) {
+        flowRenderer.open(flow);
+    } else {
+        panelRenderer.open(view);
+    }
 }
 
 void Controller::panel_close() {
@@ -98,13 +113,30 @@ void Controller::panel_service() {
         if (panelKind != panel::KIND_NONE) panel_close();
         return;
     }
+    if (panelKind != want) {  // the beat grid or another menu's panel is on screen
+        panel_open();
+        return;
+    }
+    panelSurface.lcd = &lcd;
+    if (want == panel::KIND_FLOW) {
+        panel::FlowView flow;
+        panel_buildFlow(flow);
+        if (!flowRenderer.same(flow)) flowRenderer.update(flow);
+        return;
+    }
     panel::View view;
     if (!panel_buildView(view)) return;
-    if ((panelKind == panel::KIND_NONE) || panelRenderer.needsReopen(view)) {
+    if (panelRenderer.needsReopen(view)) {
         panel_open();
         return;
     }
     if (panelRenderer.same(view)) return;
-    panelSurface.lcd = &lcd;
     panelRenderer.update(view);
+}
+
+void Controller::panel_toggleFlow() {
+    /// @brief Held ADD + HOME in GLOBAL: the DSP view instead of the songs, or the songs back.
+
+    panelFlow = !panelFlow;
+    panelTick = HAL_GetTick() - 40;  // at once, not after the next 40 ms tick
 }

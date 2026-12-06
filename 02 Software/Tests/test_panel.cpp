@@ -17,6 +17,7 @@
 #include "../Drumboy-Pro-App-H723/Core/Library/Panel/EffectGraph.cpp"
 #include "../Drumboy-Pro-App-H723/Core/Library/Panel/EqGraph.cpp"
 #include "../Drumboy-Pro-App-H723/Core/Library/Panel/FilterGraph.cpp"
+#include "../Drumboy-Pro-App-H723/Core/Library/Panel/FlowGraph.cpp"
 #include "../Drumboy-Pro-App-H723/Core/Library/Panel/Graph.cpp"
 #include "../Drumboy-Pro-App-H723/Core/Library/Panel/GraphMath.cpp"
 #include "../Drumboy-Pro-App-H723/Core/Library/Panel/LfoGraph.cpp"
@@ -246,6 +247,108 @@ static std::vector<std::pair<std::string, panel::View>> examples() {
     return list;
 }
 
+/* GLOBAL DSP view --------------------------------------------------------------*/
+
+static panel::FlowView flowExample() {
+    panel::FlowView f;
+    panel::clearFlowView(f);
+    f.filter[0] = {1, panel::FILTER_LP, 1, 1500.0f, 3.0f, 1.0f, 0.0f};
+    f.filter[1] = {0, 0, 1, 1000.0f, 0.7f, 1.0f, 0.0f};
+    f.effect[0] = {1, panel::FX_DELAY, 300.0f, 0.7f, 0.6f, 0.2f, 0.4f};
+    f.effect[1] = {1, panel::FX_COMPRESSOR, -24.0f, 4.0f, 10.0f, 100.0f, 1.0f};
+    f.reverb = {1, 0.6f, 0.5f, 0.4f, 30.0f, 0.4f, 0.0f};
+    f.eq.active = 1;
+    const uint8_t bands[6] = {panel::EQ_BAND_LOWSHELF, panel::EQ_BAND_PEAK, panel::EQ_BAND_PEAK, panel::EQ_BAND_PEAK, panel::EQ_BAND_PEAK, panel::EQ_BAND_HIGHSHELF};
+    const float freq[6] = {80, 250, 800, 2500, 6000, 12000}, gain[6] = {6, -4, 0, 3, -6, 4};
+    for (int k = 0; k < 6; k++) {
+        f.eq.band[k] = bands[k];
+        f.eq.freq[k] = freq[k];
+        f.eq.gainDb[k] = gain[k];
+        f.eq.q[k] = (k == 0 || k == 5) ? 0.707f : 0.9f;
+    }
+    f.masterDb = 3.0f;
+    f.ceilDb = -3.0f;
+    for (uint8_t n = 0; n < panel::kFlowLfoCount; n++) {
+        f.lfo[n].active = (n % 3) != 2;
+        f.lfo[n].invert = (n == 4);
+        std::snprintf(f.lfo[n].rate, sizeof(f.lfo[n].rate), "%s", (n % 2) ? "1/4" : "2/1");
+        f.lfo[n].table = sineTable;
+        f.lfo[n].tableLen = 256;
+    }
+    return f;
+}
+
+static void flowChecks(const std::string& folder) {
+    std::vector<std::pair<std::string, panel::FlowView>> list;
+    panel::FlowView f = flowExample();
+    list.push_back({"flow", f});
+    // every effect type, filters swapped, everything off
+    for (uint8_t t = 0; t < 9; t++) {
+        panel::FlowView g = f;
+        g.effect[0].type = t;
+        g.effect[1].type = static_cast<uint8_t>(8 - t);
+        g.effect[0].a = (t == panel::FX_BITCRUSHER) ? 4.0f : 20.0f;
+        g.effect[0].b = (t == panel::FX_BITCRUSHER) ? 4.0f : 0.5f;
+        list.push_back({std::string("flow_fx") + static_cast<char>('0' + t), g});
+    }
+    {
+        panel::FlowView g = f;
+        g.filter[0] = {1, panel::FILTER_HP, 0, 400.0f, 6.0f, 0.7f, 0.0f};
+        g.filter[1] = {1, panel::FILTER_BS, 1, 3000.0f, 2.0f, 1.0f, 0.0f};
+        g.ceilDb = -9.5f;
+        g.masterDb = -6.0f;
+        list.push_back({"flow_filters", g});
+    }
+    {
+        panel::FlowView g = f;
+        g.filter[0].active = 0;
+        g.effect[0].active = 0;
+        g.effect[1].active = 0;
+        g.reverb.active = 0;
+        g.eq.active = 0;
+        for (auto& l : g.lfo) l.active = 0;
+        list.push_back({"flow_off", g});
+    }
+
+    for (const auto& e : list) {
+        Screen s;
+        panel::FlowRenderer r(s);
+        r.open(e.second);
+        CHECK(!s.outside, "%s draws outside the panel area", e.first.c_str());
+        CHECK(r.same(e.second), "%s: same() after open", e.first.c_str());
+        int lit = 0;
+        for (uint16_t c : s.px) lit += (c != 0);
+        CHECK(lit > 3000, "%s: hardly anything drawn (%d px)", e.first.c_str(), lit);
+        if (!folder.empty() && (e.first == "flow" || e.first == "flow_off" || e.first == "flow_filters")) writePng(folder + "/panel_" + e.first + ".png", s);
+    }
+    for (size_t i = 0; i < list.size(); i++) {
+        for (size_t j = 0; j < list.size(); j++) {
+            if (i == j) continue;
+            Screen a, b;
+            panel::FlowRenderer ra(a), rb(b);
+            ra.open(list[i].second);
+            ra.update(list[j].second);
+            rb.open(list[j].second);
+            CHECK(a.px == b.px, "flow update %s -> %s differs from a fresh open", list[i].first.c_str(), list[j].first.c_str());
+            CHECK(ra.same(list[j].second), "flow same() after update");
+        }
+    }
+    // knob steps: filter cutoff and LFO rate change one box at a time
+    {
+        Screen a, b;
+        panel::FlowRenderer ra(a), rb(b);
+        panel::FlowView g = f;
+        ra.open(g);
+        for (int k = 0; k < 30; k++) {
+            g.filter[0].fc = 100.0f * std::pow(1.2f, static_cast<float>(k));
+            g.lfo[k % 10].invert ^= 1;
+            ra.update(g);
+        }
+        rb.open(g);
+        CHECK(a.px == b.px, "flow sweep leaves junk");
+    }
+}
+
 int main(int argc, char** argv) {
     for (int i = 0; i < 256; i++) sineTable[i] = 0.5f + 0.5f * std::sin(6.2831853f * i / 256.0f);
     const auto list = examples();
@@ -296,6 +399,7 @@ int main(int argc, char** argv) {
         rb.open(v);
         CHECK(a.px == b.px, "filter sweep leaves junk");
     }
+    flowChecks(folder);
     std::printf("%s: %d checks, %d failures\n", failures ? "FAILED" : "OK", checks, failures);
     return failures ? 1 : 0;
 }
