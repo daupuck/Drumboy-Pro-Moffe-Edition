@@ -2820,7 +2820,7 @@ const uint8_t kMinFilterType                        = 1;
 const uint8_t kMaxFilterType                        = 4;
 
 const uint8_t kMinFilterSlope                       = 0;
-const uint8_t kMaxFilterSlope                       = 1;
+const uint8_t kMaxFilterSlope                       = 2;    // v2.11: 2 = 24 dB (a second biquad stage)
 
 const uint8_t kMinFilterFrequency                   = 0;
 const uint8_t kMaxFilterFrequency                   = 199;
@@ -2875,7 +2875,8 @@ struct FilterSlopeData {
 
 inline const struct FilterSlopeData kFilterSlopeDataLibrary[] = {
     {"        06"}, 
-    {"        12"}};
+    {"        12"},
+    {"        24"}};
 
 struct FilterFrequencyData {
     char nameLongR[11];
@@ -3070,6 +3071,18 @@ struct Filter {
     float y1                                        = 0.0f;
     float y2                                        = 0.0f;
 
+    // v2.11 SLOPE 24 dB: a second stage of the same type at Q 0.707 (Butterworth), so the
+    // RESONANCE peak of the first stage is not squared into a scream.
+    float c0                                        = 1.0f;
+    float c1                                        = 0.0f;
+    float c2                                        = 0.0f;
+    float d1                                        = 0.0f;
+    float d2                                        = 0.0f;
+    float u1                                        = 0.0f;
+    float u2                                        = 0.0f;
+    float v1                                        = 0.0f;
+    float v2                                        = 0.0f;
+
     void initialize() {
         active = kInitialFilterActive;
         type = kInitialFilterType[num];
@@ -3161,6 +3174,36 @@ struct Filter {
         b2 = b2_tmp * invA0;
         a1 = a1_tmp * invA0;
         a2 = a2_tmp * invA0;
+
+        // v2.11 second stage (SLOPE 24 dB): same type and frequency, Q 0.707
+        const float alpha2 = sinw0 * 0.70710678f;  // sin(w0) / (2 * 0.707)
+        float n0 = 1.0f, n1 = 0.0f, n2 = 0.0f, m0 = 1.0f, m1 = 0.0f, m2 = 0.0f;
+        switch (type) {
+            case FIL_LPF:
+                n0 = (1.0f - cosw0) * 0.5f; n1 = 1.0f - cosw0; n2 = n0;
+                m0 = 1.0f + alpha2; m1 = -2.0f * cosw0; m2 = 1.0f - alpha2;
+                break;
+            case FIL_HPF:
+                n0 = (1.0f + cosw0) * 0.5f; n1 = -(1.0f + cosw0); n2 = n0;
+                m0 = 1.0f + alpha2; m1 = -2.0f * cosw0; m2 = 1.0f - alpha2;
+                break;
+            case FIL_BPF:
+                n0 = alpha2; n1 = 0.0f; n2 = -alpha2;
+                m0 = 1.0f + alpha2; m1 = -2.0f * cosw0; m2 = 1.0f - alpha2;
+                break;
+            case FIL_BSF:
+                n0 = 1.0f; n1 = -2.0f * cosw0; n2 = 1.0f;
+                m0 = 1.0f + alpha2; m1 = -2.0f * cosw0; m2 = 1.0f - alpha2;
+                break;
+            default:
+                break;
+        }
+        const float invM0 = 1.0f / m0;
+        c0 = n0 * invM0;
+        c1 = n1 * invM0;
+        c2 = n2 * invM0;
+        d1 = m1 * invM0;
+        d2 = m2 * invM0;
     }
 
     void cleanMemory() {
@@ -3168,6 +3211,10 @@ struct Filter {
         x2 = 0.0f;
         y1 = 0.0f;
         y2 = 0.0f;
+        u1 = 0.0f;
+        u2 = 0.0f;
+        v1 = 0.0f;
+        v2 = 0.0f;
     }
 
     Filter(uint8_t num_) : num(num_) {}

@@ -226,7 +226,7 @@ int main() {
     // 5. WAVE KNOB ORDER, FAMILIES
     CHECK(!synth::isDrum(synth::kPluck), "PLUCK is not a drum");
     CHECK(synth::isDrum(synth::kDrumFirst) && synth::isDrum(synth::kPluck - 1), "the drums stay drums");
-    CHECK(synth::waveStep(synth::kFm, true) == synth::kPluck, "FM -> PLUCK");
+    CHECK(synth::waveStep(synth::kFold, true) == synth::kPluck, "FOLD -> PLUCK");
     CHECK(synth::waveStep(synth::kPluck, true) == synth::kDrumFirst, "PLUCK -> KICK");
     CHECK(synth::waveStep(synth::kDrumFirst, false) == synth::kPluck, "KICK -> PLUCK");
     CHECK(synth::waveStep(synth::kSaw, false) == synth::kSaw, "SAW stays at the bottom");
@@ -267,6 +267,78 @@ int main() {
         if (r.wave == synth::kPluck) strings++;
     }
     CHECK(strings > 0, "random sounds include PLUCK strings (%d of 399)", strings);
+
+    // 7. RING and FOLD (v2.11): shapes, bounded, no DC, about as loud as the saw
+    {
+        CHECK(std::fabs(synth::ringShape(0.13f, 3, 0.0f) - synth::oscillator(synth::kSine, 0.13f, 0.0f)) < 1e-6f, "RING depth 0 = sine");
+        float maxDiff = 0.0f;
+        for (int i = 0; i < 100; i++) {
+            const float t = i / 100.0f;
+            maxDiff = std::fmax(maxDiff, std::fabs(synth::foldShape(t, 0, 1.0f) - std::sin(1.5707963f * synth::oscillator(synth::kSine, t, 0.0f))));
+        }
+        CHECK(maxDiff < 0.01f, "FOLD 0 = sin(pi/2 sin): %.4f", maxDiff);
+        for (uint8_t wave : {synth::kRing, synth::kFold}) {
+            for (uint8_t amount : {0, 50, 100}) {
+                for (uint8_t ratio : {0, 6, 15}) {
+                    synth::Params q{};
+                    q.wave = wave;
+                    q.cutoff = 100;
+                    q.envAmount = 0;
+                    q.resonance = 0;
+                    q.drive = 0;
+                    q.attack = 0;
+                    q.sustain = 100;
+                    q.gate = 100;
+                    q.fmAmount = amount;
+                    q.fmRatio = ratio;
+                    q.fmDecay = 100;
+                    synth::Voice v;
+                    synth::NoteOn n;
+                    n.increment = 110.0f / kSr;
+                    n.gain = 1.0f;
+                    n.gateSamples = 40000;
+                    synth::start(v, n);
+                    float block[32];
+                    double sum = 0.0, sq = 0.0;
+                    int cnt = 0;
+                    float peak = 0.0f;
+                    bool finite = true;
+                    for (int b = 0; b < 1000; b++) {
+                        synth::render(v, q, block, 32, kSr);
+                        for (float y : block) {
+                            if (!std::isfinite(y)) finite = false;
+                            peak = std::fmax(peak, std::fabs(y));
+                            if (b >= 200) {
+                                sum += y;
+                                sq += static_cast<double>(y) * y;
+                                cnt++;
+                            }
+                        }
+                    }
+                    // (the ladder input soft clip adds a little DC to tilted waves, as for any synth wave)
+                    const double mean = sum / cnt, level = std::sqrt(sq / cnt);
+                    CHECK(finite && peak < 2.0f, "%s A%u R%u: peak %.2f", synth::kWaveNames[wave], amount, ratio, peak);
+                    CHECK(std::fabs(mean) < 0.06, "%s A%u R%u: DC %.3f", synth::kWaveNames[wave], amount, ratio, mean);
+                    CHECK(level > 0.08 && level < 0.8, "%s A%u R%u: level %.3f", synth::kWaveNames[wave], amount, ratio, level);
+                }
+            }
+        }
+        auto bright = [](float drive) {
+            double d = 0.0, e = 0.0;
+            float prev = synth::foldShape(0.0f, 0, drive);
+            for (int i = 1; i <= 2000; i++) {
+                const float y = synth::foldShape(i / 2000.0f, 0, drive);
+                d += (y - prev) * (y - prev);
+                e += y * y;
+                prev = y;
+            }
+            return d / e;
+        };
+        CHECK(bright(synth::foldDriveFor(100)) > bright(synth::foldDriveFor(0)) * 4.0, "FOLD adds overtones");
+        CHECK(synth::usesModKnobs(synth::kRing) && synth::usesModKnobs(synth::kFold) && !synth::usesModKnobs(synth::kSaw), "MOD knobs");
+        CHECK(synth::waveStep(synth::kFm, true) == synth::kRing && synth::waveStep(synth::kRing, true) == synth::kFold &&
+                  synth::waveStep(synth::kFold, true) == synth::kPluck, "FM -> RING -> FOLD -> PLUCK");
+    }
 
     std::printf("%s: %ld checks, %d failures\n", failures ? "FAILED" : "OK", checks, failures);
     return failures ? 1 : 0;

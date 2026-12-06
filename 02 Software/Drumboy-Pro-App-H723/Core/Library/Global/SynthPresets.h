@@ -51,6 +51,14 @@ constexpr Params withFm(Params p, uint8_t ratio, uint8_t amount, uint8_t decay) 
     p.fmDecay = decay;
     return p;
 }
+// v2.11 RING / FOLD: wave with its RATIO (FOLD: SYMMETRY step), DEPTH (FOLD amount) and DECAY.
+constexpr Params withMod(Params p, uint8_t wave, uint8_t ratio, uint8_t amount, uint8_t decay) {
+    p.wave = wave;
+    p.fmRatio = ratio;
+    p.fmAmount = amount;
+    p.fmDecay = decay;
+    return p;
+}
 // v2.11 PLUCK: a plucked string with PICK (index into pluck::kPick), BRIGHT and SUSTAIN.
 constexpr Params withPluck(Params p, uint8_t pick, uint8_t bright, uint8_t sustain) {
     p.wave = kPluck;
@@ -153,6 +161,7 @@ inline constexpr Preset kFactoryPresets[] = {
     {"FAIRY DUST", makeParams(pSIN, 100, 0, 0, 30, 20, 0, 40, 0, 15, pLRND, 0, 25, pPIT, 0, 0, 40, 0, 70, pHP)},         // sparkles
     {"FM BRUISER", withFm(makeParams(pSIN, 60, 20, 30, 30, 50, 30, 0, 30, 0, pLTRI, 5, 0, pCUT, 0, 0, 50, 80, 15, pLP24), 0, 60, 25)}, // punchy FM bass (0.5:1)
     {"FOGHORN",    makeParams(pSAW, 20, 10, 10, 50, 100, 40, 30, 80, 0, pLTRI, 5, 0, pCUT, 0, 40, 60, 100, 50, pLP24)},  // low horn
+    {"FOLD GOLD",  withMod(makeParams(pSIN, 70, 20, 30, 40, 80, 10, 0, 0, 0, pLTRI, 5, 0, pCUT, 0, 5, 50, 90, 35, pLP24), kFold, 0, 75, 45)},  // west-coast lead: folds that soften as the note goes
     {"GHOST TOWN", makeParams(pTRI, 40, 60, 0, 40, 100, 0, 20, 0, 40, pLSIN, 9, 50, pCUT, 0, 80, 60, 80, 90, pBP)},      // eerie windy pad
     {"GLASS HARP", makeParams(pSIN, 90, 20, 0, 30, 30, 0, 10, 0, 0, pLSIN, 5, 10, pPIT, 0, 0, 85, 0, 85, pLP12)},        // glassy bell
     {"GOLD RUSH",  makeParams(pSAW, 70, 30, 40, 35, 70, 20, 60, 0, 0, pLSIN, 4, 15, pPIT, 0, 10, 60, 70, 45, pLP12)},    // bright detuned lead
@@ -168,6 +177,7 @@ inline constexpr Preset kFactoryPresets[] = {
     {"LASER CAT",  makeParams(pSAW, 85, 80, 0, 30, 30, 30, 0, 0, 0, pLSAW, 2, 80, pPIT, 1, 0, 30, 0, 20, pLP24)},        // slower laser
     {"LOG DRUM",   withPitchEnv(withFm(makeParams(pSIN, 100, 0, 0, 30, 20, 0, 0, 0, 0, pLTRI, 5, 0, pCUT, 0, 0, 40, 0, 35, pLP24), 4, 30, 15), 12, 20)}, // amapiano log drum
     {"LOUNGE LIZ", makeParams(pTRI, 55, 10, 30, 40, 70, 10, 25, 0, 0, pLSIN, 6, 15, pLEV, 0, 5, 75, 30, 55, pLP24)},     // electric piano with a little tremolo
+    {"MEGA FOLD",  withMod(makeParams(pSIN, 45, 35, 40, 30, 70, 30, 0, 50, 0, pLSIN, 3, 30, pCUT, 0, 0, 50, 100, 20, pLP24), kFold, 5, 95, 100)},  // folded bass with a sub, LFO on the filter
     {"METAL GURU", withFm(makeParams(pSIN, 100, 0, 0, 30, 20, 30, 0, 0, 10, pLTRI, 5, 0, pCUT, 0, 0, 40, 0, 40, pHP), 8, 90, 30)}, // metallic hit (3.5:1, deep)
     {"MOON BASS",  makeParams(pTRI, 35, 30, 40, 30, 70, 30, 20, 50, 0, pLTRI, 5, 0, pCUT, 0, 5, 50, 90, 20, pLP24)},     // round warm bass
     {"MORDOR",     makeParams(pTRI, 30, 30, 20, 80, 100, 20, 60, 30, 0, pLSIN, 10, 20, pCUT, 0, 85, 70, 90, 90, pLP24)}, // dark pad
@@ -179,6 +189,7 @@ inline constexpr Preset kFactoryPresets[] = {
     {"PEW PEW",    makeParams(pSQR, 80, 70, 0, 30, 30, 20, 0, 0, 0, pLSAW, 1, 100, pCUT, 1, 0, 30, 0, 20, pLP24)},       // laser zap
     {"PIXEL HERO", makeParams(pSQR, 100, 0, 0, 30, 50, 0, 0, 0, 0, pLTRI, 5, 0, pCUT, 0, 0, 50, 100, 5, pLP24)},         // chiptune square
     {"R2 DEEDOO",  makeParams(pSQR, 60, 50, 30, 30, 50, 20, 0, 0, 0, pLRND, 1, 60, pCUT, 0, 5, 50, 100, 20, pLP24)},     // sample & hold bleeps
+    {"RING THING", withMod(makeParams(pSIN, 100, 0, 0, 30, 40, 0, 0, 0, 0, pLTRI, 5, 0, pCUT, 0, 0, 80, 0, 80, pLP24), kRing, 6, 100, 60)},  // ring-mod bell: inharmonic 2.76
     {"ROBO CHOIR", makeParams(pSAW, 55, 50, 0, 30, 100, 10, 70, 0, 0, pLSIN, 7, 15, pCUT, 0, 65, 50, 100, 70, pBP)},    // vocal-ish band-pass pad
     {"RUBBERDUCK", makeParams(pSQR, 25, 40, 70, 15, 30, 30, 0, 30, 0, pLTRI, 5, 0, pCUT, 0, 5, 35, 0, 20, pLP24)},       // plucked square bass
     {"SAWSOME",    makeParams(pSAW, 65, 25, 30, 40, 80, 30, 50, 0, 0, pLSIN, 3, 25, pPIT, 0, 15, 50, 100, 35, pLP24)},   // detuned saw lead
@@ -192,6 +203,7 @@ inline constexpr Preset kFactoryPresets[] = {
     {"STORMBORN",  makeParams(pSIN, 50, 70, 0, 30, 100, 0, 0, 0, 100, pLSIN, 8, 50, pCUT, 0, 80, 50, 100, 85, pBP)},    // wind
     {"SUNNY DAY",  makeParams(pTRI, 70, 10, 20, 30, 70, 0, 30, 0, 0, pLSIN, 5, 10, pLEV, 0, 15, 50, 90, 40, pLP12)},     // bright gentle keys
     {"THICC BASS", makeParams(pSAW, 30, 30, 50, 35, 60, 50, 40, 60, 0, pLTRI, 5, 0, pCUT, 0, 10, 50, 100, 15, pLP24)},   // fat detuned bass + sub
+    {"TIN ROBOT",  withMod(makeParams(pSIN, 80, 30, 20, 30, 70, 20, 0, 0, 0, pLSQR, 1, 0, pCUT, 0, 0, 50, 100, 20, pLP12), kRing, 9, 70, 100)},  // robot voice: ring at 4x
     {"TOM TOM",    withPitchEnv(makeParams(pSIN, 100, 0, 0, 30, 20, 10, 0, 0, 5, pLTRI, 5, 0, pCUT, 0, 0, 45, 0, 35, pLP24), 25, 35)}, // synth tom
     {"TOY PIANO",  makeParams(pSQR, 85, 10, 30, 20, 30, 0, 15, 0, 0, pLTRI, 5, 0, pCUT, 0, 0, 40, 0, 35, pLP12)},        // tinkly toy keys
     {"TSS TSS",    makeParams(pSIN, 88, 10, 0, 15, 5, 0, 0, 0, 100, pLTRI, 5, 0, pCUT, 0, 0, 20, 0, 15, pHP)},          // closed hi-hat
@@ -479,7 +491,7 @@ inline uint8_t mutateSound(Params& p, uint32_t& seed) {
     // v2.05: an FM sound may also move its FM depth and decay (v2.11: PLUCK its BRIGHT and SUSTAIN).
     uint8_t* fields[14] = {&p.cutoff, &p.resonance, &p.envAmount, &p.decay, &p.drive, &p.detune, &p.sub,
                            &p.attack, &p.ampDecay, &p.sustain, &p.release, &p.lfoDepth, &p.fmAmount, &p.fmDecay};
-    const uint8_t fieldCount = ((p.wave == kFm) || (p.wave == kPluck)) ? 14 : 12;
+    const uint8_t fieldCount = usesModKnobs(p.wave) ? 14 : 12;
     uint8_t changed = 0;
     uint16_t used = 0;
     for (uint8_t c = 0; c < 3; c++) {

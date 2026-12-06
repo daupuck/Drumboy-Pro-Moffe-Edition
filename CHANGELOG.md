@@ -5,7 +5,7 @@ SD-card package is named after it). Rolling back = installing an older package.
 
 ## v2.11 (in progress, not hardware-tested)
 
-Center panel graphs, GLOBAL DSP view and ABOUT, SYNC panel, SWING, PLUCK. `kVersionMinor` 11.
+Center panel graphs, GLOBAL DSP view and ABOUT, SYNC panel, SWING, PLUCK / RING / FOLD, 24 dB filter. `kVersionMinor` 11.
 
 - **`Core/Library/Panel/`**: the panel renderer and shared graphs of the official Randomwaves
   firmware V1.10 (`common/panel`, MIT; credited in NOTICE), recoloured to Gold Rush (`kAccent` gold,
@@ -57,6 +57,16 @@ Center panel graphs, GLOBAL DSP view and ABOUT, SYNC panel, SWING, PLUCK. `kVers
 - **GLOBAL ABOUT**: held ADD + HOME in GLOBAL now steps songs -> DSP view -> ABOUT -> songs. ABOUT
   shows firmware, base, processor, audio, SD card (cached space, no FAT scan), SYNC IN / OUT,
   MIDI IN / OUT and CPU load / peak (values redraw when they change), plus credits.
+- **RING and FOLD** synth waves (after FM on the WAVE knob, before PLUCK). RING: a sine
+  ring-modulated by a sine at RATIO x the note; DEPTH goes plain -> AM -> ring (bells, metal,
+  robots). FOLD: a sine through a smooth wavefolder (sin(pi/2 x)); FOLD drives it into more folds,
+  SYMMETRY (16 steps on the RATIO knob) tilts it, with a DC blocker. Both use the MOD page knobs
+  and the FM DECAY envelope (100 = HOLD) and follow velocity; the knobs are renamed for them, and
+  OSC / MOD pages draw their shape. Presets FOLD GOLD, MEGA FOLD, RING THING, TIN ROBOT. Wave
+  numbers 17 / 18 (older firmware: saw). Tests in `test_pluck.cpp`.
+- **FILTER SLOPE 24 dB** (FILTER 1 / 2 menus, after 06 / 12): a second biquad of the same type at
+  Q 0.707 after the first, so RESONANCE is not squared. Switching to 24 starts the second stage
+  from the first stage's state (no click). The panel and DSP view draw the real response.
 - **Flash -66 KB**: the tables in `Global.h` (and `Lfo.h`, `Metronome.h`) are now C++17 `inline`
   variables. A namespace-scope `const` table has internal linkage, so every .cpp that used one had
   its own copy (kNumberDataLibrary six times, sinTable four, ...). Same values, same code; the map

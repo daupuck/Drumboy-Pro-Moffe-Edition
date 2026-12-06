@@ -3876,10 +3876,15 @@ void Controller::lcd_drawSynthPage(uint8_t layerNum_) {
             char header[kMenuHeaderTextSize + 1];
             snprintf(header, sizeof(header), "%-10.10s", m.knob[f - ENC_DRUM_A]);
             lcd.drawText(header, kMenuHeaderTextSize, kMenuHeaderX[slots[i]], kMenuHeaderY[slots[i]]);
-        } else if ((layerLibrary[layerNum_].synth.wave == synth::kPluck) && ((f == ENC_SYNTH_FM_RATIO) || (f == ENC_SYNTH_FM_AMOUNT) || (f == ENC_SYNTH_FM_DECAY))) {
-            // v2.11 PLUCK: the FM knobs play the string
-            static const char* const kPluckHeader[3] = {"PICK      ", "BRIGHT    ", "SUSTAIN   "};
-            lcd.drawText(kPluckHeader[f - ENC_SYNTH_FM_RATIO], kMenuHeaderTextSize, kMenuHeaderX[slots[i]], kMenuHeaderY[slots[i]]);
+        } else if (((f == ENC_SYNTH_FM_RATIO) || (f == ENC_SYNTH_FM_AMOUNT) || (f == ENC_SYNTH_FM_DECAY)) &&
+                   synth::usesModKnobs(layerLibrary[layerNum_].synth.wave) && (layerLibrary[layerNum_].synth.wave != synth::kFm)) {
+            // v2.11 PLUCK / RING / FOLD: the FM knobs play their own sound
+            static const char* const kModHeader[3][3] = {{"PICK      ", "BRIGHT    ", "SUSTAIN   "},
+                                                         {"RATIO     ", "DEPTH     ", "DECAY     "},
+                                                         {"SYMMETRY  ", "FOLD      ", "DECAY     "}};
+            const uint8_t w = layerLibrary[layerNum_].synth.wave;
+            const uint8_t row = (w == synth::kPluck) ? 0 : ((w == synth::kRing) ? 1 : 2);
+            lcd.drawText(kModHeader[row][f - ENC_SYNTH_FM_RATIO], kMenuHeaderTextSize, kMenuHeaderX[slots[i]], kMenuHeaderY[slots[i]]);
         } else {
             lcd.drawText(kEncoderFuncDataLibrary[f].funcHeader, kMenuHeaderTextSize, kMenuHeaderX[slots[i]], kMenuHeaderY[slots[i]]);
         }
@@ -3965,6 +3970,8 @@ void Controller::lcd_drawSynthData(uint8_t slot_) {
         case ENC_SYNTH_FM_RATIO:
             if (p.wave == synth::kPluck) {
                 snprintf(buffer, sizeof(buffer), "%d%%", static_cast<int>(pluck::kPick[p.fmRatio & 15] * 100.0f + 0.5f));
+            } else if (p.wave == synth::kFold) {
+                snprintf(buffer, sizeof(buffer), "%d%%", (static_cast<int>(p.fmRatio) * 100 + 7) / 15);  // SYMMETRY
             } else {
                 snprintf(buffer, sizeof(buffer), "%s:1", synth::kFmRatioNames[p.fmRatio]);
             }
@@ -4243,9 +4250,13 @@ void Controller::lcd_drawSynthModGraph() {
     /// envelope's rise (grey) over the first half second.
 
     const synth::Params p = synth::sanitize(layerLibrary[selectedLayerNum].synth);
-    const bool fm = (p.wave == synth::kFm);
+    const bool fm = (p.wave == synth::kFm) || (p.wave == synth::kRing) || (p.wave == synth::kFold);  // v2.11: RING / FOLD too
     char info[32];
-    if (fm) {
+    if (p.wave == synth::kRing) {
+        snprintf(info, sizeof(info), "RING %s:1  DEPTH %d", synth::kFmRatioNames[p.fmRatio], p.fmAmount);
+    } else if (p.wave == synth::kFold) {
+        snprintf(info, sizeof(info), "FOLD %d  SYM %d%%", p.fmAmount, (static_cast<int>(p.fmRatio) * 100 + 7) / 15);
+    } else if (fm) {
         snprintf(info, sizeof(info), "FM %s:1  DEPTH %d", synth::kFmRatioNames[p.fmRatio], p.fmAmount);
     } else {
         snprintf(info, sizeof(info), "FM: SET WAVE TO FM (OSC)");
@@ -4271,7 +4282,10 @@ void Controller::lcd_drawSynthModGraph() {
         int previous = -1;
         for (uint16_t x = 0; x < half - 6; x++) {
             const float t = static_cast<float>(x) / static_cast<float>(half - 6);
-            const int y = mid - static_cast<int>(synth::fmShape(t, p.fmRatio, index) * (height / 2 - 1));
+            float s = synth::fmShape(t, p.fmRatio, index);
+            if (p.wave == synth::kRing) s = synth::ringShape(t, p.fmRatio, static_cast<float>(p.fmAmount) / 100.0f);
+            if (p.wave == synth::kFold) s = synth::foldShape(t, p.fmRatio, synth::foldDriveFor(p.fmAmount));
+            const int y = mid - static_cast<int>(s * (height / 2 - 1));
             if (previous < 0) previous = y;
             const int y0 = (y < previous) ? y : previous;
             const int y1 = (y < previous) ? previous : y;
@@ -4477,7 +4491,16 @@ void Controller::lcd_drawSynthGraph() {
             float t = (2.0f * x) / kBeatGraphWidth;
             t -= static_cast<float>(static_cast<int>(t));
             // FM (v2.05): the shape at its full depth (how bright the attack is).
-            float s = (p.wave == synth::kFm) ? synth::fmShape(t, p.fmRatio, synth::fmIndexFor(p.fmAmount)) : synth::voiceOscillator(shape, p.wave, t, 0.0f);
+            float s;
+            if (p.wave == synth::kFm) {
+                s = synth::fmShape(t, p.fmRatio, synth::fmIndexFor(p.fmAmount));
+            } else if (p.wave == synth::kRing) {  // v2.11: at its full depth
+                s = synth::ringShape(t, p.fmRatio, static_cast<float>(p.fmAmount) / 100.0f);
+            } else if (p.wave == synth::kFold) {
+                s = synth::foldShape(t, p.fmRatio, synth::foldDriveFor(p.fmAmount));
+            } else {
+                s = synth::voiceOscillator(shape, p.wave, t, 0.0f);
+            }
             if (s > 1.0f) s = 1.0f;
             if (s < -1.0f) s = -1.0f;
             const int y = mid - static_cast<int>(s * (height / 2 - 1));
@@ -4827,7 +4850,7 @@ float dbOfGain(float g) { return 20.0f * log10f((g > 1.0e-6f) ? g : 1.0e-6f); }
 void fillFilter(const Filter& f, panel::FilterView& o) {
     o.active = (f.active && (f.type != FIL_OFF)) ? 1 : 0;
     o.type = (f.type >= FIL_LPF && f.type <= FIL_BSF) ? f.type : panel::FILTER_LP;
-    o.slope = (f.slope > 0) ? 1 : 0;  // 6 / 12 dB
+    o.slope = (f.slope <= 2) ? f.slope : 1;  // 6 / 12 / 24 dB
     o.fc = static_cast<float>(kFilterFrequencyDataLibrary[f.frequency].data);
     o.q = kFilterResonanceDataLibrary[f.resonance].data;
     o.mix = static_cast<float>(f.wet) / 100.0f;

@@ -35,16 +35,22 @@ namespace synth {
 // the OSC page into the DRUM page and the MOD page into the SHAPE page.
 // kPluck (v2.11): a plucked string (PluckVoice.h); the MOD page knobs FM RATIO / FM AMOUNT /
 // FM DECAY become PICK / BRIGHT / SUSTAIN. After the drums, so files keep their wave numbers.
-enum Wave : uint8_t { kSaw = 0, kSquare, kTriangle, kSine, kSample, kFm, kDrumFirst, kPluck = kDrumFirst + drum::kModelCount, kWaveCount };
+// kRing (v2.11): a sine ring-modulated by a sine at RATIO x the note; DEPTH goes from plain (0) over
+// AM to full ring modulation (100), fading with DECAY (bells, metal, robots).
+// kFold (v2.11): a sine through a wavefolder: FOLD drives it into the folds (more and more
+// overtones), SYMMETRY (the RATIO knob, 16 steps) tilts it, DECAY lets the folding fade.
+enum Wave : uint8_t { kSaw = 0, kSquare, kTriangle, kSine, kSample, kFm, kDrumFirst, kPluck = kDrumFirst + drum::kModelCount, kRing, kFold, kWaveCount };
 
 inline constexpr const char* kWaveNames[kWaveCount] = {"SAW",  "SQUARE", "TRIANGLE", "SINE",    "SAMPLE", "FM",    "KICK", "SNARE",
-                                                       "TOM",  "CLAP",   "HAT",      "CYMBAL",  "RIM",    "COWBELL", "CONGA", "ZAP", "PLUCK"};
+                                                       "TOM",  "CLAP",   "HAT",      "CYMBAL",  "RIM",    "COWBELL", "CONGA", "ZAP", "PLUCK", "RING", "FOLD"};
+// Waves whose MOD page knobs FM RATIO / FM AMOUNT / FM DECAY drive the sound (FM, RING, FOLD, PLUCK).
+inline bool usesModKnobs(uint8_t wave) { return (wave == kFm) || (wave == kRing) || (wave == kFold) || (wave == kPluck); }
 
 inline bool isDrum(uint8_t wave) { return (wave >= kDrumFirst) && (wave < kPluck); }
 inline uint8_t drumModel(uint8_t wave) { return isDrum(wave) ? static_cast<uint8_t>(wave - kDrumFirst) : 0; }
 
-// The order the WAVE knob steps through: the melodic waves (PLUCK right after FM), then the drums.
-inline constexpr uint8_t kWaveOrder[kWaveCount] = {kSaw, kSquare, kTriangle, kSine, kSample, kFm, kPluck, kDrumFirst, kDrumFirst + 1, kDrumFirst + 2,
+// The order the WAVE knob steps through: the melodic waves (RING, FOLD, PLUCK after FM), then the drums.
+inline constexpr uint8_t kWaveOrder[kWaveCount] = {kSaw, kSquare, kTriangle, kSine, kSample, kFm, kRing, kFold, kPluck, kDrumFirst, kDrumFirst + 1, kDrumFirst + 2,
                                                    kDrumFirst + 3, kDrumFirst + 4, kDrumFirst + 5, kDrumFirst + 6, kDrumFirst + 7, kDrumFirst + 8, kDrumFirst + 9};
 static_assert(drum::kModelCount == 10, "kWaveOrder lists every drum model");
 // The next WAVE in knob order (the same one at either end).
@@ -366,6 +372,7 @@ struct Voice {
     float pitchEnvLevel = 0.0f;  // PITCH ENV 1 -> 0 (PITCH DECAY)
     bool filterRising = false;   // FILTER ATTACK: the filter envelope is still rising
     float filterFrom = -1.0f;    // its level before the note (>= 0 until the first block takes it)
+    float dcX = 0.0f, dcY = 0.0f;  // FOLD: DC blocker (SYMMETRY shifts the folded wave)
     const float* table = nullptr;
     uint32_t tableLength = 0;
     // DRUM (v2.10): the hit starts in the first render() after start(), which knows the sound.
@@ -510,7 +517,7 @@ inline float voiceOscillator(const Voice& v, uint8_t wave, float t, float dt) {
     if (wave == kSample) {
         return ((v.table != nullptr) && (v.tableLength >= 2)) ? tableOscillator(v.table, v.tableLength, t) : oscillator(kSaw, t, dt);
     }
-    if (wave == kFm) return oscillator(kSine, t, dt);
+    if ((wave == kFm) || (wave == kRing) || (wave == kFold)) return oscillator(kSine, t, dt);
     return oscillator(wave, t, dt);
 }
 
@@ -536,6 +543,34 @@ inline float fmIndexFor(uint8_t amount) {
     const float a = static_cast<float>((amount > kMaxParam) ? kMaxParam : amount) / 100.0f;
     return kMaxFmIndex * a * a;
 }
+
+// RING (v2.11): the carrier sine at phase t times (1 - depth) + depth x the modulator sine at
+// phase m (RATIO x the note). depth 0 = plain sine, 0.5 = AM, 1 = ring modulation.
+inline float ringSample(float t, float m, float depth) {
+    return oscillator(kSine, t, 0.0f) * ((1.0f - depth) + (depth * oscillator(kSine, m, 0.0f)));
+}
+inline float ringShape(float t, uint8_t ratio, float depth) {
+    float m = t * kFmRatios[(ratio < kFmRatioCount) ? ratio : kDefaultFmRatio];
+    m -= floorf(m);
+    if (m >= 1.0f) m = 0.0f;
+    return ringSample(t, m, depth);
+}
+
+// FOLD (v2.11): sin(pi/2 x) folds everything beyond +-1 back (smooth, no hard corners).
+inline float foldWave(float x) {
+    float u = (x * 0.25f) + 0.25f;  // oscillator(kSine) is -cos(2 pi u): +1/4 cycle makes it sin(pi/2 x)
+    u -= floorf(u);
+    if (u >= 1.0f) u = 0.0f;
+    return oscillator(kSine, u, 0.0f);
+}
+// FOLD 0..100 -> input gain 1 (a gently rounded sine) .. 8 (many folds).
+inline float foldDriveFor(uint8_t amount) {
+    const float a = static_cast<float>((amount > kMaxParam) ? kMaxParam : amount) / 100.0f;
+    return 1.0f + (7.0f * a * a);
+}
+// SYMMETRY (the RATIO knob's 16 steps): an offset before the folder (0 = symmetric).
+inline float foldBias(uint8_t step) { return static_cast<float>((step < kFmRatioCount) ? step : 0) * (0.9f / 15.0f); }
+inline float foldShape(float t, uint8_t step, float drive) { return foldWave((oscillator(kSine, t, 0.0f) * drive) + foldBias(step)); }
 
 // White noise in [-1, 1).
 inline float noise(uint32_t& state) {
@@ -682,7 +717,7 @@ inline uint8_t render(Voice& v, const Params& rawParams, float* out, uint16_t co
     // Oscillator mix: DETUNE adds a second oscillator, the two spread symmetrically below and above
     // the note so it stays in tune (both then at 0.6); SUB a square one octave down, NOISE white
     // noise. Parts that are off cost nothing per sample.
-    const bool detuneOn = (p.detune > 0);
+    const bool detuneOn = (p.detune > 0) && (p.wave != kPluck) && (p.wave != kRing) && (p.wave != kFold);  // one oscillator for these
     const float spread = (static_cast<float>(p.detune) / 100.0f) * kMaxDetuneCents * 0.0005778f;  // ~ln(2)/1200 per cent
     const float dt1 = detuneOn ? dt * (1.0f - spread) : dt;
     const float dt2 = dt * (1.0f + spread);
@@ -693,11 +728,22 @@ inline uint8_t render(Voice& v, const Params& rawParams, float* out, uint16_t co
 
     // FM (v2.05): the modulator runs at FM RATIO x the note; its depth (index) follows FM AMOUNT,
     // velocity and the FM DECAY envelope, ramped per sample so it never zips.
+    // RING / FOLD (v2.11) use the same envelope: RING its DEPTH, FOLD its drive into the folder.
     const bool fmOn = (p.wave == kFm);
+    const bool ringOn = (p.wave == kRing);
+    const bool foldOn = (p.wave == kFold);
     float fmStart = 0.0f, fmStep = 0.0f, dtMod = 0.0f;
-    if (fmOn) {
+    if (fmOn || ringOn || foldOn) {
         const float env = (p.fmDecay >= kMaxParam) ? 1.0f : v.fmEnv;
-        const float target = fmIndexFor(p.fmAmount) * (0.6f + (0.4f * v.velocity)) * env;
+        const float vel = 0.6f + (0.4f * v.velocity);
+        float target;
+        if (fmOn) {
+            target = fmIndexFor(p.fmAmount) * vel * env;
+        } else if (ringOn) {
+            target = (static_cast<float>(p.fmAmount) / 100.0f) * env;
+        } else {
+            target = 1.0f + ((foldDriveFor(p.fmAmount) - 1.0f) * vel * env);
+        }
         fmStart = v.fmIndex;
         fmStep = (target - fmStart) / static_cast<float>(count);
         v.fmIndex = target;
@@ -765,6 +811,16 @@ inline uint8_t render(Voice& v, const Params& rawParams, float* out, uint16_t co
         float osc;
         if (pluckOn) {
             osc = pluck::tick(v.pluck, pluckDelay, pluckGain, pluckA) * kPluckLevel;
+        } else if (ringOn) {
+            osc = ringSample(v.phase, v.phaseMod, fmStart + (fmStep * static_cast<float>(i + 1))) * mainLevel;
+            v.phaseMod += dtMod;
+            if (v.phaseMod >= 1.0f) v.phaseMod -= 1.0f;
+        } else if (foldOn) {
+            const float y = foldWave((oscillator(kSine, v.phase, 0.0f) * (fmStart + (fmStep * static_cast<float>(i + 1)))) + foldBias(p.fmRatio));
+            const float hp = y - v.dcX + (0.995f * v.dcY);  // DC blocker
+            v.dcX = y;
+            v.dcY = hp;
+            osc = hp * mainLevel;
         } else if (fmOn) {
             modulation = oscillator(kSine, v.phaseMod, 0.0f) * (fmStart + (fmStep * static_cast<float>(i + 1)));
             v.phaseMod += dtMod;

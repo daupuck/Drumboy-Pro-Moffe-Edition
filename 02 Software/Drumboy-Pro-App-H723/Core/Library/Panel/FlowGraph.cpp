@@ -112,11 +112,19 @@ float FlowRenderer::boxValue(uint8_t id, const FlowView& v, float u) {
                 const float f = 20.0f * powf(10.0f, 3.0f * u);
                 float re, im;
                 biquadAtHz(filterBiquad(fl.type, fl.fc, (fl.q > 0.1f) ? fl.q : 0.1f), f, re, im);
+                if (fl.slope == 0) {  // 6 dB: half filtered, half dry (as the firmware)
+                    re = 0.5f + 0.5f * re;
+                    im = 0.5f * im;
+                } else if (fl.slope == 2) {  // 24 dB: a second stage at Q 0.707
+                    float r2, i2;
+                    biquadAtHz(filterBiquad(fl.type, fl.fc, 0.707f), f, r2, i2);
+                    const float tr = re * r2 - im * i2;
+                    im = re * i2 + im * r2;
+                    re = tr;
+                }
                 const float m = clampf(fl.mix, 0.0f, 1.0f);
                 const float zr = (1.0f - m) + m * re, zi = m * im;
                 db = 10.0f * log10f(zr * zr + zi * zi + 1.0e-18f);
-                if (fl.slope == 0) db *= 0.5f;  // 6 dB
-                if (fl.slope == 2) db *= 2.0f;  // 24 dB
             }
             return clampf((db + 48.0f) / 66.0f, 0.0f, 1.0f);
         }
