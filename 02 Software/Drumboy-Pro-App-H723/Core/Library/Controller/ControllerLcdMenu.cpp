@@ -1406,6 +1406,8 @@ void Controller::lcd_drawMetroMenu() {
     lcd.drawText(kHeaderVolume, kMenuHeaderTextSize, kMenuHeaderX[3], kMenuHeaderY[3]);
     lcd.drawText(kHeaderPreview, kMenuHeaderTextSize, kMenuHeaderX[4], kMenuHeaderY[4]);
     lcd.drawText(kHeaderPreviewLevel, kMenuHeaderTextSize, kMenuHeaderX[5], kMenuHeaderY[5]);
+    lcd.drawText(kHeaderSwing, kMenuHeaderTextSize, kMenuHeaderX[6], kMenuHeaderY[6]);
+    lcd.drawText(kHeaderSwingGrid, kMenuHeaderTextSize, kMenuHeaderX[7], kMenuHeaderY[7]);
 
     // 4. SIGN/UNIT DRAW
     // Draw unit/sign text for each parameter slot.
@@ -1416,6 +1418,8 @@ void Controller::lcd_drawMetroMenu() {
     lcd.drawText("  %", kMenuSignTextSize, kMenuSignBoxX[3], kMenuSignBoxY[3]);
     lcd.drawText("   ", kMenuSignTextSize, kMenuSignBoxX[4], kMenuSignBoxY[4]);
     lcd.drawText("  %", kMenuSignTextSize, kMenuSignBoxX[5], kMenuSignBoxY[5]);
+    lcd.drawText("  %", kMenuSignTextSize, kMenuSignBoxX[6], kMenuSignBoxY[6]);
+    lcd.drawText("   ", kMenuSignTextSize, kMenuSignBoxX[7], kMenuSignBoxY[7]);
 
     // 5. DATA DRAW
     // Draw metronome parameter values.
@@ -1425,6 +1429,22 @@ void Controller::lcd_drawMetroMenu() {
     lcd_drawMetro_VolumeData();
     lcd_drawMetro_PreviewData();
     lcd_drawMetro_PreviewLevelData();
+    lcd_drawMetro_SwingData();
+    lcd_drawMetro_SwingGridData();
+}
+
+void Controller::lcd_drawMetro_SwingData() {
+    /// @brief Draws SWING (knob 7): 50 % = straight.
+
+    lcd_setMenuDataState(WHITE);
+    lcd.drawText(kNumberDataLibrary[rhythm.swing].nameLongR, kMenuDataTextSize, kMenuDataX[6], kMenuDataY[6]);
+}
+
+void Controller::lcd_drawMetro_SwingGridData() {
+    /// @brief Draws SWING GRID (knob 8).
+
+    lcd_setMenuDataState(WHITE);
+    lcd.drawText(swing::kGridNames[(rhythm.swingGrid < swing::kGridCount) ? rhythm.swingGrid : swing::kInitialGrid], kMenuDataTextSize, kMenuDataX[7], kMenuDataY[7]);
 }
 
 void Controller::lcd_drawMetro_PreviewData() {
@@ -4888,10 +4908,10 @@ bool Controller::panel_buildView(panel::View& v) {
             static const uint16_t kQuantTicks[] = {50, 100, 200, 400, 800, 1600, 3200};  // 1:64 .. 1:1 (800 = 1 beat)
             v.rhythm.measure = rhythm.measure;
             v.rhythm.bar = rhythm.bar;
-            v.rhythm.swing = 50;  // no swing in this firmware
+            v.rhythm.swing = rhythm.swing;  // v2.11
             v.rhythm.loopStart = 1;
             v.rhythm.loopEnd = rhythm.bar;
-            v.rhythm.swingTicks = 200;
+            v.rhythm.swingTicks = swing::kGridTicks[(rhythm.swingGrid < swing::kGridCount) ? rhythm.swingGrid : swing::kInitialGrid];
             v.rhythm.quantTicks = kQuantTicks[(rhythm.quantize < 7) ? rhythm.quantize : 2];
             v.rhythm.tempo10 = static_cast<uint16_t>(rhythm.tempo * 10);
             v.rhythm.playBeat = -1;

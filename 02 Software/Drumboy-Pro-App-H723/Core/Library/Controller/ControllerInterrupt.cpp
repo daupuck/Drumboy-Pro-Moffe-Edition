@@ -56,7 +56,7 @@ void Controller::interruptPlay() {
                 for (uint8_t i = 0; i < kLayerLibrarySize; i++) {
                     if (precountPendingBeat[i]) {
                         precountPendingBeat[i] = false;
-                        layerSong_setBeat(i, activeSongBank, playInterval, 0, 0, 0, 0, true, precountPendingHasNote[i], precountPendingNote[i]);
+                        layerSong_setBeat(i, activeSongBank, swingStoreInterval(playInterval), 0, 0, 0, 0, true, precountPendingHasNote[i], precountPendingNote[i]);
                         precountPendingHasNote[i] = false;
                     }
                 }
@@ -99,7 +99,9 @@ void Controller::interruptPlay() {
             }
 
             // 3. LAYER BEAT PROCESSING
-            // Iterate through all layers and trigger simple/complex beat events.
+            // Iterate through all layers and trigger simple/complex beat events. v2.11 SWING: a beat
+            // plays at its swung time (Swing.h; straight = exactly its stored tick, as before).
+            const bool swingStraight = (swingOffsetTicks == 0);
             for (uint8_t i = 0; i < kLayerLibrarySize; i++) {
                 Layer& layer = layerLibrary[i];
                 Bank& bank = layer.bankLibrary[activeSongBank];
@@ -113,7 +115,7 @@ void Controller::interruptPlay() {
                     // SIMPLE BEAT HANDLING
                     // Trigger simple beats at the main beat interval.
                     if ((beat.getFillType() == 0) && (beat.getFillPattern() <= 2) && (beat.getFillTarget() == NULL_FILL_TARGET)) {
-                        if (beat.getStartInterval() == playInterval) {
+                        if (swing::due(swingPlayInterval(beat.getStartInterval()), playInterval, swingStraight)) {
                             if ((!layer.mute) && layerSounds(layer.number)) {
                                 switch (beat.getFillPattern()) {
                                     case 0:
@@ -156,7 +158,7 @@ void Controller::interruptPlay() {
                     // Trigger micro-step fill events using beat fill timing data.
                     else if ((beat.getFillTarget() != NULL_FILL_TARGET) && (playBeatMicroNum != -1)) {
                         BeatMicro& beatMicro = bank.beatFillLibrary[beat.getFillTarget()].beatMicroLibrary[playBeatMicroNum];
-                        if (beatMicro.getInterval() == playInterval) {
+                        if (swing::due(swingPlayInterval(beatMicro.getInterval()), playInterval, swingStraight)) {
                             if ((!layer.mute) && layerSounds(layer.number) && ((playBeatMicroNum == 0) || ((playBeatMicroNum != 0) && (layer.fill)))) {
                                 fillVolMultiplier = kNumberDataLibrary[beatMicro.getLevel()].powMultiplier;
                                 // A fill step lasts the beat's length divided by its number of steps.

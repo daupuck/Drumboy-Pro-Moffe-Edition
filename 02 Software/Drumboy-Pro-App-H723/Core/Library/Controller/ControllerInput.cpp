@@ -320,7 +320,7 @@ void Controller::keyboard_action() {
                             }
                             if (recordActive) {
                                 if (!metronome.precountState) {
-                                    layerSong_setBeat(layerNum, activeSongBank, playInterval, 0, 0, 0, 0, true);
+                                    layerSong_setBeat(layerNum, activeSongBank, swingStoreInterval(playInterval), 0, 0, 0, 0, true);  // stored straight (SWING)
                                 } else {
                                     // Hit landed during precount; commit it to position 0 once playback starts.
                                     precountPendingBeat[layerNum] = true;
@@ -2303,6 +2303,14 @@ void Controller::encoder_incValue(uint8_t encoderNum_) {
             if (previewLevel < kMaxPreviewLevel) metro_setPreviewLevel(previewLevel + 1);
             break;
 
+        case ENC_METRO_SWING:
+            if (rhythm.swing < swing::kMax) rhythm_setSwing(rhythm.swing + 1);
+            break;
+
+        case ENC_METRO_SWINGGRID:
+            if (rhythm.swingGrid + 1 < swing::kGridCount) rhythm_setSwingGrid(rhythm.swingGrid + 1);
+            break;
+
             // Filter 0 functions
 
         case ENC_FILTER_0_ACTIVE:
@@ -2995,6 +3003,14 @@ void Controller::encoder_decValue(uint8_t encoderNum_) {
 
         case ENC_METRO_PREVIEW_LEVEL:
             if (previewLevel > kMinPreviewLevel) metro_setPreviewLevel(previewLevel - 1);
+            break;
+
+        case ENC_METRO_SWING:
+            if (rhythm.swing > swing::kMin) rhythm_setSwing(rhythm.swing - 1);
+            break;
+
+        case ENC_METRO_SWINGGRID:
+            if (rhythm.swingGrid > 0) rhythm_setSwingGrid(rhythm.swingGrid - 1);
             break;
 
             // Filter 0 functions

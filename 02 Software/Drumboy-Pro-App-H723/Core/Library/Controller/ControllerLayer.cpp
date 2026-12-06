@@ -2897,7 +2897,7 @@ void Controller::note_midiIn(const midiin::Event& event_) {
     // Write note to the current sequencer step if Recording is enabled
     if (recordActive) {
         if (!metronome.precountState) {
-            layerSong_setBeat(layerNum, activeSongBank, playInterval, 0, 0, 0, 0, true);
+            layerSong_setBeat(layerNum, activeSongBank, swingStoreInterval(playInterval), 0, 0, 0, 0, true);  // stored straight (SWING)
         } else {
             // Note landed during precount; commit it to position 0 once playback starts.
             precountPendingBeat[layerNum] = true;
@@ -2933,8 +2933,9 @@ void Controller::note_keyDown(int8_t note, float velocity_, bool hold_, int16_t 
 
     if (recordActive) {
         if (!metronome.precountState) {
-            const uint16_t press = playInterval;
-            const uint16_t start = layerSong_quantizeStart(press);
+            const uint16_t press = playInterval;                      // play time: the PAD HOLD length is measured from it
+            const uint16_t pos = swingStoreInterval(press);            // stored straight (SWING)
+            const uint16_t start = layerSong_quantizeStart(pos);
             // With PAD HOLD the release records how long the pad was held (note_finishHoldRec),
             // so playback sounds the same. Set up before the beat exists, so the sequencer never
             // retriggers it while the pad is still down.
@@ -2944,7 +2945,7 @@ void Controller::note_keyDown(int8_t note, float velocity_, bool hold_, int16_t 
                 holdRecBank = activeSongBank;
                 holdRecLayer = static_cast<int8_t>(layerNum);  // last: the sequencer ISR reads it
             }
-            layerSong_setBeat(layerNum, activeSongBank, press, 0, 0, 0, 0, true, true, note);
+            layerSong_setBeat(layerNum, activeSongBank, pos, 0, 0, 0, 0, true, true, note);
             // Until then the beat has the GATE length (also when it replaced an old held note).
             for (int16_t k = 0; k <= bank.lastActiveBeatNum; k++) {
                 if (bank.beatLibrary[k].getActive() && (bank.beatLibrary[k].getStartInterval() == start)) {
@@ -4382,7 +4383,8 @@ void Controller::layerSong_calculateLastActiveBeatNum(uint8_t layerNum_, uint8_t
 }
 
 void Controller::layerSong_calculatePlayBeatNum(uint8_t layerNum_, uint8_t bankTab_, uint16_t playInterval_) {
-    /// @brief Resolves next playable beat/micro-beat index for given play interval.
+    /// @brief Resolves next playable beat/micro-beat index for given play interval (by play time:
+    /// under SWING a stored position plays at swingPlayInterval()).
 
     Layer& layer = layerLibrary[layerNum_];
     Bank& bank = layer.bankLibrary[bankTab_];
@@ -4401,7 +4403,7 @@ void Controller::layerSong_calculatePlayBeatNum(uint8_t layerNum_, uint8_t bankT
 
                 // Simple beat processing.
                 if ((fillType == 0) && (fillPattern <= 2)) {
-                    if ((beat.getActive()) && (beat.getStartInterval() >= playInterval)) {
+                    if ((beat.getActive()) && (swingPlayInterval(beat.getStartInterval()) >= playInterval_)) {
                         bank.playBeatNum = i;
                         bank.playBeatMicroNum = -1;
                         findFlag = true;
@@ -4419,7 +4421,7 @@ void Controller::layerSong_calculatePlayBeatNum(uint8_t layerNum_, uint8_t bankT
                         BeatFill& beatFillRef = bank.beatFillLibrary[fillTarget];
                         for (uint8_t j = 0; j < beatFillRef.getStepSize(); j++) {
                             BeatMicro& beatMicro = beatFillRef.beatMicroLibrary[j];
-                            if ((beat.getActive()) && (beatMicro.getActive()) && (beatMicro.getInterval() >= playInterval)) {
+                            if ((beat.getActive()) && (beatMicro.getActive()) && (swingPlayInterval(beatMicro.getInterval()) >= playInterval_)) {
                                 bank.playBeatNum = i;
                                 bank.playBeatMicroNum = j;
                                 findFlag = true;
@@ -4446,7 +4448,7 @@ void Controller::layerSong_calculatePlayBeatNum(uint8_t layerNum_, uint8_t bankT
             bool findFlag = false;
             for (uint8_t i = 0; i <= bank.lastActiveBeatNum; i++) {
                 Beat& beat = bank.beatLibrary[i];
-                if ((beat.getActive()) && (beat.getStartInterval() >= playInterval)) {
+                if ((beat.getActive()) && (swingPlayInterval(beat.getStartInterval()) >= playInterval_)) {
                     bank.playBeatNum = i;
                     bank.playBeatMicroNum = -1;
                     findFlag = true;

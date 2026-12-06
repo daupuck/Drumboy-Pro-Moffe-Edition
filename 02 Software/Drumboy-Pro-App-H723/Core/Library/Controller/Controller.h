@@ -176,6 +176,8 @@ class Controller {
 
     uint16_t songInterval;                                              // Total samples in the full loop
     uint16_t barInterval;                                               // Total samples in one bar
+    volatile uint16_t swingGridTicks = 200;                             // v2.11 SWING (Swing.h), read by the sequencer interrupt
+    volatile uint16_t swingOffsetTicks = 0;                             // 0 = straight
     uint16_t measureInterval;                                           // Total samples in one measure (beat)
     uint16_t playInterval;                                              // Current sample position in the loop
     uint16_t stopInterval;                                              // Target position for planned stop
@@ -847,6 +849,11 @@ class Controller {
     void rhythm_setMeasure(uint8_t measure_);
     void rhythm_setBar(uint8_t bar_);
     void rhythm_setQuantize(uint8_t quantize_);
+    void rhythm_setSwing(uint8_t swing_);
+    void rhythm_setSwingGrid(uint8_t grid_);
+    void rhythm_applySwing();
+    uint16_t swingPlayInterval(uint16_t stored_) const { return swing::apply(stored_, swingGridTicks, swingOffsetTicks, barInterval); }
+    uint16_t swingStoreInterval(uint16_t played_) const { return swing::unapply(played_, swingGridTicks, swingOffsetTicks, barInterval); }
 
     /* Mixer Functions ------------------------------------------- */
 
@@ -1401,6 +1408,8 @@ class Controller {
     void metro_setPreviewLevel(uint8_t level_);
     void lcd_drawMetro_PreviewData();
     void lcd_drawMetro_PreviewLevelData();
+    void lcd_drawMetro_SwingData();
+    void lcd_drawMetro_SwingGridData();
     void layerSong_moveSelectedBeat(bool direction_);
     void layerSong_shiftAllBeats(bool direction_);
     void layerSong_insertBeat();

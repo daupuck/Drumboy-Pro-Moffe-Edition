@@ -901,6 +901,17 @@ SdResult Controller::sd_loadFile(uint8_t fileNum_) {
                     // v2.02: the project's name (none in files from older firmware).
                     pname::decode(reinterpret_cast<const uint8_t*>(&data[pname::kNameOffset]), projectName);
 
+                    // v2.11: SWING (older files: straight). After MEASURE / BAR, before playback.
+                    if (data[kSwingOffset] == 'W') {
+                        const uint8_t sw = static_cast<uint8_t>(data[kSwingOffset + 1]);
+                        const uint8_t grid = static_cast<uint8_t>(data[kSwingOffset + 2]);
+                        rhythm_setSwing(((sw >= swing::kMin) && (sw <= swing::kMax)) ? sw : swing::kInitial);
+                        rhythm_setSwingGrid((grid < swing::kGridCount) ? grid : swing::kInitialGrid);
+                    } else {
+                        rhythm_setSwing(swing::kInitial);
+                        rhythm_setSwingGrid(swing::kInitialGrid);
+                    }
+
                     // AUTOSAVE (v2.01): the slot the auto-saved session came from.
                     if (fileNum_ == kAutosaveFileNum) {
                         const uint8_t slot = static_cast<uint8_t>(data[kAutosaveOriginOffset + 1]);
@@ -1423,6 +1434,11 @@ SdResult Controller::sd_saveFile(uint8_t fileNum_) {
 
     // v2.02: the project's name.
     pname::encode(projectName, &data[pname::kNameOffset]);
+
+    // v2.11: SWING (older firmware never reads these bytes).
+    data[kSwingOffset] = 'W';
+    data[kSwingOffset + 1] = rhythm.swing;
+    data[kSwingOffset + 2] = rhythm.swingGrid;
 
     // AUTOSAVE (v2.01): the auto-save remembers which slot the session belongs to.
     if (fileNum_ == kAutosaveFileNum) {

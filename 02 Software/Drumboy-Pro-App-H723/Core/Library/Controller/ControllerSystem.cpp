@@ -857,6 +857,8 @@ void Controller::rhythm_reset() {
     rhythm_setMeasure(kInitialMeasure);
     rhythm_setBar(kInitialBar);
     rhythm_setQuantize(kInitialQuantize);
+    rhythm_setSwing(swing::kInitial);
+    rhythm_setSwingGrid(swing::kInitialGrid);
 }
 
 void Controller::rhythm_menuRight() {
@@ -1102,6 +1104,41 @@ void Controller::rhythm_setBar(uint8_t bar_) {
         // Restart playback state to apply new bar structure safely.
         reset();
     }
+}
+
+void Controller::rhythm_setSwing(uint8_t swing_) {
+    /// @brief v2.11 SWING 50-75 % (Metronome menu, knob 7): every second SWING GRID step plays later.
+
+    if ((swing_ < swing::kMin) || (swing_ > swing::kMax)) return;
+    rhythm.swing = swing_;
+    rhythm_applySwing();
+    if (menu == METRO_MENU) lcd_drawMetro_SwingData();
+}
+
+void Controller::rhythm_setSwingGrid(uint8_t grid_) {
+    /// @brief v2.11 SWING GRID 1:4 / 1:8 / 1:16 / 1:32 (Metronome menu, knob 8).
+
+    if (grid_ >= swing::kGridCount) return;
+    rhythm.swingGrid = grid_;
+    rhythm_applySwing();
+    if (menu == METRO_MENU) lcd_drawMetro_SwingGridData();
+}
+
+void Controller::rhythm_applySwing() {
+    /// @brief Hands SWING to the sequencer interrupt (grid and offset together, so it never sees a
+    /// new grid with an old offset) and, while playing, points every layer at its next beat again:
+    /// a beat whose play time just moved behind the play position would otherwise wait for the wrap.
+
+    const uint16_t g = swing::kGridTicks[(rhythm.swingGrid < swing::kGridCount) ? rhythm.swingGrid : swing::kInitialGrid];
+    const uint16_t off = swing::offset(rhythm.swing, rhythm.swingGrid);
+    const uint32_t primask = __get_PRIMASK();
+    __disable_irq();
+    swingGridTicks = g;
+    swingOffsetTicks = off;
+    if (playActive) {
+        for (uint8_t i = 0; i < kLayerLibrarySize; i++) layerSong_calculatePlayBeatNum(i, activeSongBank, playInterval);
+    }
+    __set_PRIMASK(primask);
 }
 
 void Controller::rhythm_setQuantize(uint8_t quantize_) {

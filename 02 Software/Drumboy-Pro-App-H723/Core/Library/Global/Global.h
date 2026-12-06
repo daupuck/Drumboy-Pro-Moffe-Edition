@@ -9,6 +9,7 @@
 #include "Lfo.h"
 #include "MCP23017.h"
 #include "Metronome.h"
+#include "Swing.h"
 #include "fatfs.h"
 #include "main.h"
 #include "sdmmc.h"
@@ -972,6 +973,8 @@ const char kHeaderMove[]                            = "MOVE      ";
 const char kHeaderShiftAll[]                        = "SHIFT ALL ";
 const char kHeaderPreview[]                         = "PREVIEW   ";
 const char kHeaderPreviewLevel[]                    = "PREV LEVEL";
+const char kHeaderSwing[]                           = "SWING     ";
+const char kHeaderSwingGrid[]                       = "SWING GRID";
 const char kHeaderAutosave[]                        = "AUTOSAVE  ";
 const char kHeaderName[]                            = "NAME      ";
 const char kHeaderCursor[]                          = "CURSOR    ";
@@ -1401,11 +1404,13 @@ typedef enum {
     ENC_DRUM_VARIANCE                               = 0xA5,
     ENC_DRUM_CHOKE                                  = 0xA6,
     ENC_DRUM_ACCENT                                 = 0xA7,
+    ENC_METRO_SWING                                 = 0xA8,  // v2.11 SWING 50-75 % (Metronome menu, knob 7)
+    ENC_METRO_SWINGGRID                             = 0xA9,  // v2.11 SWING GRID 1:4 .. 1:32 (knob 8)
 
     // Must equal the number of rows before the trailing NONE row in kEncoderFuncDataLibrary,
     // which is indexed by EncoderFunc value. Never stored on SD (only the global map is
     // persisted, and it is range-checked against kMaxEncoderGlobalFunction).
-    ENC_FNC_NONE                                    = 0xA8
+    ENC_FNC_NONE                                    = 0xAA
 } EncoderFunc;
 
 const EncoderFunc encoderLocalFunction[][8] = {
@@ -1422,7 +1427,7 @@ const EncoderFunc encoderLocalFunction[][8] = {
     // RHYTHM_MENU = 0x05
     {ENC_RHYTHM_TEMPO, ENC_RHYTHM_MEASURE, ENC_RHYTHM_BAR, ENC_RHYTHM_QUANTIZE, ENC_RHYTHM_SONG, ENC_RHYTHM_SONG_STEP, ENC_RHYTHM_SONG_PART, ENC_RHYTHM_SONG_REPEAT},
     // METRO_MENU = 0x06
-    {ENC_METRO_ACTIVE, ENC_METRO_PRECOUNT, ENC_METRO_SAMPLE, ENC_METRO_VOLUME, ENC_METRO_PREVIEW, ENC_METRO_PREVIEW_LEVEL, ENC_FNC_NONE, ENC_FNC_NONE},
+    {ENC_METRO_ACTIVE, ENC_METRO_PRECOUNT, ENC_METRO_SAMPLE, ENC_METRO_VOLUME, ENC_METRO_PREVIEW, ENC_METRO_PREVIEW_LEVEL, ENC_METRO_SWING, ENC_METRO_SWINGGRID},
     // IO_MENU = 0x07
     {ENC_IO_SYNCIN, ENC_IO_SYNCOUT, ENC_IO_MIDIIN, ENC_IO_MIDIOUT, ENC_IO_CPU, ENC_IO_CPU_PEAK, ENC_FNC_NONE, ENC_FNC_NONE},
     // FILTER_0_MENU = 0x08
@@ -1645,6 +1650,8 @@ constexpr EncoderFuncData kEncoderFuncDataLibrary[] = {
     {ENC_DRUM_VARIANCE,       ENC_RES_F, "VARIANCE  ", "DRUM  ", "  %", false},
     {ENC_DRUM_CHOKE,          ENC_RES_S, "CHOKE     ", "DRUM  ", "   ", false},
     {ENC_DRUM_ACCENT,         ENC_RES_F, "ACCENT    ", "DRUM  ", "  %", false},
+    {ENC_METRO_SWING,         ENC_RES_M, "SWING     ", "METRO ", "  %", false},
+    {ENC_METRO_SWINGGRID,     ENC_RES_S, "SWING GRID", "METRO ", "   ", false},
 
     // Row for ENC_FNC_NONE itself, so lookups with function == ENC_FNC_NONE stay in bounds.
     {ENC_FNC_NONE,            ENC_RES_F, "----------", "      ", "   ", true}
@@ -2447,6 +2454,8 @@ struct Rhythm {
     uint8_t measure                                 = kInitialMeasure;
     uint8_t bar                                     = kInitialBar;
     uint8_t quantize                                = kInitialQuantize;
+    uint8_t swing                                   = swing::kInitial;      // v2.11: 50-75 %
+    uint8_t swingGrid                               = swing::kInitialGrid;  // v2.11: index into swing::kGridTicks
     uint8_t measureTotal                            = kInitialMeasure * kInitialBar;
 
     bool measureLock                                = true;
@@ -7602,6 +7611,9 @@ const uint16_t kSongChainStepsOffset                = 500 + 84;
 // entry (bytes 684..699; names are read up to byte 683).
 const uint16_t kSongTransposeOffset                 = 600 + 84;
 static_assert(kSongChainStepsOffset + songchain::kMaxSteps <= 500 + 100, "song chain steps must stay inside layer 1's free bytes");
+// v2.11: SWING in the unused tail of layer 3's asset entry (bytes 784..786 of 784..799): 'W', SWING %,
+// SWING GRID. Older files have no 'W' there and load straight.
+const uint16_t kSwingOffset                         = 700 + 84;
 static_assert(songchain::kParts == kBankLibrarySize, "song chain parts must match the number of song banks");
 
 /*----------------------------------------------------------------------------*/

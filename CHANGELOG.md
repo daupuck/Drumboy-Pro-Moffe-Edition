@@ -5,7 +5,7 @@ SD-card package is named after it). Rolling back = installing an older package.
 
 ## v2.11 (in progress, not hardware-tested)
 
-Center panel graphs. `kVersionMinor` 11.
+Center panel graphs, GLOBAL DSP view, SWING. `kVersionMinor` 11.
 
 - **`Core/Library/Panel/`**: the panel renderer and shared graphs of the official Randomwaves
   firmware V1.10 (`common/panel`, MIT; credited in NOTICE), recoloured to Gold Rush (`kAccent` gold,
@@ -29,6 +29,15 @@ Center panel graphs. `kVersionMinor` 11.
   renderer; only boxes whose settings changed are redrawn. `panel_buildView()` now shares its
   filter / EQ / reverb / effect conversion with `panel_buildFlow()`. Flash +8 KB (874/896 KB),
   RAM_D1 +0.4 KB.
+- **SWING** (`Global/Swing.h`, new; METRONOME menu knob 7 SWING 50-75 %, knob 8 SWING GRID
+  1:4 / 1:8 / 1:16 / 1:32, default 1:16): every second grid step plays later (66 % ~ triplet feel).
+  Beats stay stored straight; the sequencer plays each at its swung time (the mapping and the
+  "due within a few ticks" rule follow V1.10, so hits a tick apart are never lost), the play
+  pointer searches by play time, and live recording stores hits straight again, so changing SWING
+  later moves them too. Pairs start at every bar line. Saved in the project in unused bytes
+  784-786 (layer 3's asset entry tail, 'W' marker): older files and older firmware are unaffected.
+  The RHYTHM panel shows the swing. `Tests/test_swing.cpp`: monotonic, bar-safe, inverse, and a
+  simulated sequencer plays every beat once, in order, for every setting.
 - RAM: column tables and compose buffers in DTCM (`PANEL_RAM`, ~9.5 KB; DTCM 114/128 KB).
   Flash +30 KB (866/896 KB).
 - `Tests/test_panel.cpp`: every panel (and the DSP view) stays inside its area, an update equals a fresh draw, and
