@@ -848,6 +848,11 @@ class Controller {
     void rhythm_setTempo(uint8_t tempo_);
     void rhythm_setMeasure(uint8_t measure_);
     void rhythm_setBar(uint8_t bar_);
+    void rhythm_setLoop(uint8_t bars_);
+    void lcd_loopPlay();
+    uint8_t loopBars = 0;                                // v2.11 LOOP (ADD + BAR): bars looped, 0 = off
+    volatile uint16_t loopStartInterval = 0;             // the looped block, read by the sequencer interrupt
+    volatile uint16_t loopEndInterval = 0;               // 0 = no loop
     void rhythm_setQuantize(uint8_t quantize_);
     void rhythm_setSwing(uint8_t swing_);
     void rhythm_setSwingGrid(uint8_t grid_);

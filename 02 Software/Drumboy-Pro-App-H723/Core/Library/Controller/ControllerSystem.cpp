@@ -1051,6 +1051,9 @@ void Controller::rhythm_setMeasure(uint8_t measure_) {
         // 2. CORE TIMING UPDATE
         // Store measure count and recalculate transport timing relationships.
         rhythm.measure = measure_;
+        loopBars = 0;  // v2.11: the bar length changed, the loop ends
+        loopStartInterval = 0;
+        loopEndInterval = 0;
         calculateSongInterval();
         adjustMeasureBarTiming();
 
@@ -1074,6 +1077,33 @@ void Controller::rhythm_setMeasure(uint8_t measure_) {
     }
 }
 
+void Controller::rhythm_setLoop(uint8_t bars_) {
+    /// @brief v2.11 LOOP (ADD + BAR in the Rhythm menu): plays the block of bars_ bars around the
+    /// play position over and over (0 = off). Blocks start on a multiple of their length (a 2-bar
+    /// loop is bars 1-2, 3-4 ...); a block past the song end moves back. Not saved: a live tool.
+
+    if (bars_ >= rhythm.bar) bars_ = 0;  // as long as the song = no loop
+    uint16_t start = 0, end = 0;
+    if ((bars_ > 0) && (barInterval > 0)) {
+        const uint16_t pos = playActive ? playInterval : 0;
+        uint16_t first = static_cast<uint16_t>((pos / barInterval) / bars_ * bars_);
+        if (first + bars_ > rhythm.bar) first = static_cast<uint16_t>(rhythm.bar - bars_);
+        start = static_cast<uint16_t>(first * barInterval);
+        end = static_cast<uint16_t>((first + bars_) * barInterval);
+    }
+    const uint32_t primask = __get_PRIMASK();
+    __disable_irq();
+    loopBars = bars_;
+    loopStartInterval = start;
+    loopEndInterval = end;
+    if (playActive && (end > 0) && ((playInterval < start) || (playInterval >= end))) {
+        playInterval = start;
+        for (uint8_t i = 0; i < kLayerLibrarySize; i++) layerSong_calculatePlayBeatNum(i, activeSongBank, playInterval);
+    }
+    __set_PRIMASK(primask);
+    if (menu == RHYTHM_MENU) lcd_drawRhythm_BarData();
+}
+
 void Controller::rhythm_setBar(uint8_t bar_) {
     /// @brief Sets bar count and rebuilds song timing/layout state.
 
@@ -1083,6 +1113,9 @@ void Controller::rhythm_setBar(uint8_t bar_) {
         // 2. CORE TIMING UPDATE
         // Store bar count and recalculate transport timing relationships.
         rhythm.bar = bar_;
+        loopBars = 0;  // v2.11: the song changed length, the loop ends
+        loopStartInterval = 0;
+        loopEndInterval = 0;
         calculateSongInterval();
         adjustMeasureBarTiming();
 

@@ -2230,8 +2230,17 @@ void Controller::encoder_incValue(uint8_t encoderNum_) {
             break;
 
         case ENC_RHYTHM_BAR:
-            if ((!rhythm.barLock) && (rhythm.bar < kMaxBar))
+            if (keyboard.shiftKeyPress) {  // v2.11: ADD + BAR = LOOP (ADD's long-press LOCK is cancelled)
+                if (rhythmLockKeyFlag || rhythmUnlockKeyFlag) {
+                    rhythmLockKeyFlag = false;
+                    rhythmUnlockKeyFlag = false;
+                    stopLongKeyTimer();
+                    keyboard.longKeyCounter = 0;
+                }
+                if (loopBars + 1 < rhythm.bar) rhythm_setLoop(loopBars + 1);
+            } else if ((!rhythm.barLock) && (rhythm.bar < kMaxBar)) {
                 rhythm_setBar(rhythm.bar + 1);
+            }
             break;
 
         case ENC_RHYTHM_QUANTIZE:
@@ -2931,8 +2940,17 @@ void Controller::encoder_decValue(uint8_t encoderNum_) {
             break;
 
         case ENC_RHYTHM_BAR:
-            if ((!rhythm.barLock) && (rhythm.bar > kMinBar))
+            if (keyboard.shiftKeyPress) {  // v2.11: ADD + BAR = LOOP
+                if (rhythmLockKeyFlag || rhythmUnlockKeyFlag) {
+                    rhythmLockKeyFlag = false;
+                    rhythmUnlockKeyFlag = false;
+                    stopLongKeyTimer();
+                    keyboard.longKeyCounter = 0;
+                }
+                if (loopBars > 0) rhythm_setLoop(loopBars - 1);
+            } else if ((!rhythm.barLock) && (rhythm.bar > kMinBar)) {
                 rhythm_setBar(rhythm.bar - 1);
+            }
             break;
 
         case ENC_RHYTHM_QUANTIZE:

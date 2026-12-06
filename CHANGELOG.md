@@ -5,7 +5,7 @@ SD-card package is named after it). Rolling back = installing an older package.
 
 ## v2.11
 
-Center panel graphs, GLOBAL DSP view and ABOUT, SYNC panel, SWING, PLUCK / RING / FOLD, 24 dB filter. `kVersionMinor` 11.
+Center panel graphs, GLOBAL DSP view and ABOUT, SYNC panel, SWING, LOOP, PLUCK / RING / FOLD, 24 dB filter. `kVersionMinor` 11.
 
 - **`Core/Library/Panel/`**: the panel renderer and shared graphs of the official Randomwaves
   firmware V1.10 (`common/panel`, MIT; credited in NOTICE), recoloured to Gold Rush (`kAccent` gold,
@@ -57,6 +57,12 @@ Center panel graphs, GLOBAL DSP view and ABOUT, SYNC panel, SWING, PLUCK / RING 
 - **GLOBAL ABOUT**: held ADD + HOME in GLOBAL now steps songs -> DSP view -> ABOUT -> songs. ABOUT
   shows firmware, base, processor, audio, SD card (cached space, no FAT scan), SYNC IN / OUT,
   MIDI IN / OUT and CPU load / peak (values redraw when they change), plus credits.
+- **LOOP** (Rhythm menu, hold ADD and turn BAR): OFF, 1 .. BAR - 1 bars. Playback repeats the
+  block of that many bars around the play position (blocks start on a multiple of their length;
+  one past the song end moves back). The sequencer wraps at the block end, re-points every layer,
+  applies a waiting bank change there, and stops / resets there if one was armed beyond it. Song
+  mode waits while a loop is on. Shown in the BAR field ("8  L3-4", gold) and the RHYTHM panel.
+  Changing BAR or MEASURE ends it; not saved (a live tool). ADD's long-press LOCK is cancelled.
 - **RING and FOLD** synth waves (after FM on the WAVE knob, before PLUCK). RING: a sine
   ring-modulated by a sine at RATIO x the note; DEPTH goes plain -> AM -> ring (bells, metal,
   robots). FOLD: a sine through a smooth wavefolder (sin(pi/2 x)); FOLD drives it into more folds,

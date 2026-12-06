@@ -2008,6 +2008,13 @@ void Controller::lcd_restartPlay() {
     playX = 0;
 }
 
+void Controller::lcd_loopPlay() {
+    /// @brief v2.11 LOOP: the play line goes back to the loop start in the next colour.
+
+    lcd_invertPlayColor();
+    playX = playInterval / playXRatio;
+}
+
 void Controller::lcd_resetPlay() {
     /// @brief Resets playback bar visuals and playhead state to defaults.
 

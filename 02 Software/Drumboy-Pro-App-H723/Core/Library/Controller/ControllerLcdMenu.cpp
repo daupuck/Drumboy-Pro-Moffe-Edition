@@ -1357,8 +1357,22 @@ void Controller::lcd_drawRhythm_BarData() {
     lcd_setMenuDataState(WHITE);
 
     // 2. VALUE DRAW
-    // Draw current bar value.
-    lcd.drawText(kNumberDataLibrary[rhythm.bar].nameLongR, kMenuDataTextSize, kMenuDataX[2], kMenuDataY[2]);
+    // Draw current bar value; v2.11: with a LOOP (ADD + BAR) also the looped bars, "8  L3-4".
+    if ((loopBars > 0) && (barInterval > 0)) {
+        char text[16];
+        snprintf(text, sizeof(text), "%2u  L%u-%u", static_cast<unsigned>(rhythm.bar & 15), static_cast<unsigned>((loopStartInterval / barInterval + 1) & 15),
+                 static_cast<unsigned>((loopEndInterval / barInterval) & 15));
+        char field[11];
+        const size_t n = strnlen(text, 10);
+        memset(field, ' ', 10 - n);
+        memcpy(field + 10 - n, text, n);
+        field[10] = 0;
+        lcd.setForeColor(kAccentColor);
+        lcd.drawText(field, kMenuDataTextSize, kMenuDataX[2], kMenuDataY[2]);
+        lcd.setForeColor(WHITE);
+    } else {
+        lcd.drawText(kNumberDataLibrary[rhythm.bar].nameLongR, kMenuDataTextSize, kMenuDataX[2], kMenuDataY[2]);
+    }
 
     // 3. LOCK INDICATOR DRAW
     // Draw LOCK status with active/inactive color.
@@ -5011,8 +5025,12 @@ bool Controller::panel_buildView(panel::View& v) {
             v.rhythm.measure = rhythm.measure;
             v.rhythm.bar = rhythm.bar;
             v.rhythm.swing = rhythm.swing;  // v2.11
-            v.rhythm.loopStart = 1;
+            v.rhythm.loopStart = 1;  // v2.11 LOOP: the looped block
             v.rhythm.loopEnd = rhythm.bar;
+            if ((loopBars > 0) && (barInterval > 0)) {
+                v.rhythm.loopStart = static_cast<uint8_t>(loopStartInterval / barInterval + 1);
+                v.rhythm.loopEnd = static_cast<uint8_t>(loopEndInterval / barInterval);
+            }
             v.rhythm.swingTicks = swing::kGridTicks[(rhythm.swingGrid < swing::kGridCount) ? rhythm.swingGrid : swing::kInitialGrid];
             v.rhythm.quantTicks = kQuantTicks[(rhythm.quantize < 7) ? rhythm.quantize : 2];
             v.rhythm.tempo10 = static_cast<uint16_t>(rhythm.tempo * 10);

@@ -185,7 +185,27 @@ void Controller::interruptPlay() {
             // 4. SONG NAVIGATION & LOOP MANAGEMENT
             // Advance timeline, evaluate stop/reset triggers, and handle loop wrap.
             playInterval += 1;
-            if (playInterval < songInterval) {
+            // v2.11 LOOP (ADD + BAR): at the end of the looped block, back to its start. A stop or
+            // reset armed after the block happens here (it would never be reached); a bank change
+            // is applied here as at the song end. Song mode waits while a loop is on.
+            if ((loopEndInterval > 0) && (playInterval >= loopEndInterval)) {
+                if (stopFlag) {  // not reached inside the block: it was after it
+                    stop();
+                    return;
+                }
+                if (resetFlag) {
+                    reset();
+                    return;
+                }
+                playInterval = loopStartInterval;
+                if (bankShiftFlag) {
+                    bankShiftFlag = false;
+                    activeSongBank = targetSongBank;
+                    bankActionFlag = true;
+                }
+                for (uint8_t i = 0; i < kLayerLibrarySize; i++) layerSong_calculatePlayBeatNum(i, activeSongBank, playInterval);
+                lcd_loopPlay();
+            } else if (playInterval < songInterval) {
                 // Handle pending Stop/Reset requests with visual feedback
                 if (stopFlag) {
                     if ((io.syncOut == 2) && io.sync.syncOutPlay) {

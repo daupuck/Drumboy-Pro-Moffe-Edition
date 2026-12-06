@@ -31,7 +31,8 @@ rolled back to the factory firmware the same way.
 - **DSP view and ABOUT:** in GLOBAL, hold ADD and press HOME for an overview of the whole sound
   engine (all ten LFOs and the signal chain, each with a little live graph), again for ABOUT.
 - **SWING** (METRONOME menu, knobs 7 and 8): 50–75 % on a 1:4 … 1:32 grid; beats stay where you
-  put them and only play later, so you can change it any time.
+  put them and only play later, so you can change it any time. **LOOP** (hold ADD, turn BAR)
+  repeats the bars you are playing.
 - **Three new synth voices:** **PLUCK** (a plucked string: banjo, harp, koto, nylon, steel),
   **RING** (ring modulation: bells, metal, robots) and **FOLD** (a wavefolder for west-coast
   leads and basses), with 9 new presets. Plus a **24 dB** setting for both master filters.
@@ -188,7 +189,7 @@ the **[CHANGELOG](CHANGELOG.md)**, and each published version has its firmware f
 
 | Version | Highlights |
 |---|---|
-| **v2.11** (latest) | Live graphs in the menus · GLOBAL DSP view and ABOUT · SYNC panel · SWING · PLUCK, RING and FOLD voices (9 presets) · 24 dB filter slope · 66 KB smaller firmware |
+| **v2.11** (latest) | Live graphs in the menus · GLOBAL DSP view and ABOUT · SYNC panel · SWING · LOOP · PLUCK, RING and FOLD voices (9 presets) · 24 dB filter slope · 66 KB smaller firmware |
 | v2.10 | DRUM SYNTH: ten synthesized drums on SYNTH layers (DRUM + SHAPE pages, VARIANCE, CHOKE, ACCENT), 22 drum presets, random drums |
 | v2.09 | Freeze fixes: button/codec bus recovery, no endless waits, crashes and hangs restart the device and say so |
 | v2.08 | MIDI keyboard plays the melody layers (in key, velocity, held, recorded) · ARP page: arpeggiator · better MIDI in |

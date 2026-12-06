@@ -36,6 +36,7 @@ compared with the factory firmware: what each feature does and how to use it on 
 |---|---|---|
 | 📈 | **[Live graphs](#live-graphs-in-the-menus)** | FILTER, EQ, EFFECT, REVERB, LFO, MIXER, RHYTHM, METRONOME and IO show what your settings do – a filter curve, the delay repeats, the reverb tail – right in the middle of the screen while you turn. |
 | 🗺️ | **[DSP view and ABOUT](#global-dsp-view-and-about)** | In GLOBAL, hold ADD and press HOME: the whole sound engine on one screen (ten LFOs, both filters, both effects, reverb, EQ, mixer), each with a live mini graph. Once more: ABOUT. |
+| 🔁 | **[LOOP](#loop)** | Hold ADD and turn BAR in the Rhythm menu: the bars you are playing repeat while you work on them. |
 | 🕺 | **[SWING](#swing)** | METRONOME menu knobs 7 and 8. Every second step comes later, 50–75 %, on a 1:4 to 1:32 grid. Change it any time: the beats stay where you put them. |
 | 🪕 | **[PLUCK, RING, FOLD](#new-synth-voices-pluck-ring-and-fold)** | Three new SYNTH voices on the WAVE knob after FM: a plucked string, ring modulation and a wavefolder, each with its own MOD page knobs and 9 new presets. |
 | 🎚️ | **[24 dB filter](#filter-slope-24-db)** | FILTER 1 and 2 have a steeper SLOPE for big sweeps and dark basses. |
@@ -937,6 +938,18 @@ HOME alone still starts VISUALS.
 - The swing restarts at every bar line. It is saved with the project; projects from older
   versions load straight.
 
+### LOOP
+In the **Rhythm menu**, hold **ADD** and turn **BAR** (knob 3): **OFF**, then 1, 2, 3 … bars (up
+to one less than the song).
+
+- Playback repeats the block of that many bars **where it is playing now**: a 2-bar loop is bars
+  1–2, 3–4, 5–6 …, so turn it on when you reach the part you want to work on. Stopped, it starts
+  at bar 1.
+- The BAR field shows the loop in gold, e.g. `8  L3-4`; the RHYTHM graph marks it.
+- A part change (bank) waits for the end of the loop, as it waits for the song end. STOP and RESET
+  in SONG mode happen at the end of the loop. **Song mode** waits while a loop is on.
+- Changing BAR or MEASURE ends the loop. It is not saved with the project.
+
 ### New synth voices: PLUCK, RING and FOLD
 Turn **WAVE** (OSC page, knob 1) past FM: **RING**, **FOLD**, **PLUCK**, then the drums. Each one
 uses the three FM knobs of the **MOD** page, renamed for it, and the OSC and MOD pages draw it.
@@ -1010,7 +1023,7 @@ harder above (or below) the cutoff; RESONANCE stays as musical as at 12 dB.
 | **v2.01** | **AUTOSAVE** (File menu, knob 5) and **RESUME LAST SESSION?** at power-on; **crash-safe saving** for projects and drumkits; the File menu starts at the current project's slot. |
 | **v2.02** | **Names** for projects and drumkits: shown in LOAD / SAVE / CLEAR, edited with knobs 6–7, or rolled at random with knob 8. |
 | **v2.03** | Song mode **TRANSPOSE** per chain step (ADD + knob 7 in the Rhythm menu): melody layers move along their scale, drums stay. |
-| **v2.11** | **Live graphs** in the FILTER, EQ, EFFECT, REVERB, LFO, MIXER, RHYTHM, METRONOME and IO menus; GLOBAL **DSP view** and **ABOUT** (hold ADD + HOME); **SWING** (METRONOME knobs 7–8); **PLUCK**, **RING** and **FOLD** synth voices with 9 presets; FILTER **SLOPE 24 dB**; the firmware is 66 KB smaller. |
+| **v2.11** | **Live graphs** in the FILTER, EQ, EFFECT, REVERB, LFO, MIXER, RHYTHM, METRONOME and IO menus; GLOBAL **DSP view** and **ABOUT** (hold ADD + HOME); **SWING** (METRONOME knobs 7–8); **LOOP** (ADD + BAR); **PLUCK**, **RING** and **FOLD** synth voices with 9 presets; FILTER **SLOPE 24 dB**; the firmware is 66 KB smaller. |
 | **v2.10** | **DRUM SYNTH**: ten synthesized drums on SYNTH layers (KICK, SNARE, TOM, CLAP, HAT, CYMBAL, RIM, COWBELL, CONGA, ZAP), DRUM + SHAPE pages, VARIANCE, CHOKE, ACCENT, drums play notes, 22 drum presets, random drums and variations. |
 | **v2.09** | **Freeze fixes**: the button / audio-chip bus recovers, no endless waits, crashes and hangs restart the device and show a code. |
 | **v2.08** | **MIDI keyboard** plays the selected TONE / SYNTH layer (in key, velocity, held, recorded); **ARP page** in Layer Song: arpeggiator with 5 modes, 5 rates, 1–3 octaves, 5 chords, GATE; MIDI in understands running status and velocity-0 note offs. |
