@@ -1264,13 +1264,13 @@ class Controller {
     uint32_t visualAutoBars = 0;
     uint32_t visualAutoMs = 0;
     uint32_t visualLastBar = 0;
-    void visual_sceneClassic(bool init_);
+    void visual_sceneVoxel(bool init_);
     void visual_sceneShowtime(bool init_);
     void visual_sceneSuperscope(bool init_);
     void visual_sceneMouth(bool init_);
     void visual_sceneEyeballs(bool init_);
     void visual_sceneSpeaker(bool init_);
-    void visual_sceneDemo(bool init_);
+    void visual_sceneHyper(bool init_);
     void visual_sceneSunset(bool init_);
     void visual_sceneStepGrid(bool init_);
     void visual_sceneOrbit(bool init_);

@@ -27,7 +27,7 @@ compared with the factory firmware: what each feature does and how to use it on 
 > (v1.10); from v2.00, in its test builds: SYNTH layers, erasing on the EUCLID/NOTE pages, DETUNE,
 > SUB, NOISE, DRIVE, GLIDE, WAVE = SAMPLE and SLIDE; AUTOSAVE and resume (v2.01); names for
 > projects and drumkits (v2.02); song transpose (v2.03); v2.09 to v2.11 (freeze fixes, drum synth, graphs, swing and the new voices) in December 2026, with no problems found. **Not yet tested on a device:** the rest of v2.00 (presets,
-> random sounds, AMP and LFO pages, PAD HOLD, VISUALS, the new look), v2.04 (harmony layers), v2.05 (FM, pitch envelope, filter attack), v2.06 and v2.07 (the new visuals), v2.08 (MIDI keyboard, arpeggiator), and LOOP (added to v2.11 after that test). Each release says what has been tested on hardware;
+> random sounds, AMP and LFO pages, PAD HOLD, VISUALS, the new look), v2.04 (harmony layers), v2.05 (FM, pitch envelope, filter attack), v2.06 and v2.07 (the new visuals), v2.08 (MIDI keyboard, arpeggiator), and LOOP plus the VOXEL CANYON and HYPERSPACE visuals (added to v2.11 after that test). Each release says what has been tested on hardware;
 > please report anything odd in [Issues](../../issues).
 
 ## What's new in v2.11 – live graphs, swing and new voices
@@ -40,6 +40,7 @@ compared with the factory firmware: what each feature does and how to use it on 
 | 🕺 | **[SWING](#swing)** | METRONOME menu knobs 7 and 8. Every second step comes later, 50–75 %, on a 1:4 to 1:32 grid. Change it any time: the beats stay where you put them. |
 | 🪕 | **[PLUCK, RING, FOLD](#new-synth-voices-pluck-ring-and-fold)** | Three new SYNTH voices on the WAVE knob after FM: a plucked string, ring modulation and a wavefolder, each with its own MOD page knobs and 9 new presets. |
 | 🎚️ | **[24 dB filter](#filter-slope-24-db)** | FILTER 1 and 2 have a steeper SLOPE for big sweeps and dark basses. |
+| 🪐 | **[VOXEL CANYON, HYPERSPACE](#new-visuals-voxel-canyon-and-hyperspace)** | Two new VISUALS: a 90s voxel flight over endless mountains under an aurora and a ringed planet, and a warp starfield streaking past a wireframe planet. |
 
 ## What's new in v2.10 – DRUM SYNTH
 
@@ -601,7 +602,7 @@ at the top shows the style, the theme, `[AUTO]` and the keys for a few seconds a
 
 | Style | What you see |
 |---|---|
-| **1 CLASSIC** | A tribute to the 1998 media-player look: a bevelled grey window with a ribbed `MOFFE AMP` title bar, an LCD with the play time, a scrolling marquee (project, tempo, bank), L/R level bars and an oscilloscope, a big 32-bar spectrum analyser with falling peak dots, a position bar, transport buttons, SHUFFLE (= AUTO) and REPEAT (= song loop) lights and a volume slider. Try it with the WINAMP theme. (v2.06) |
+| **1 VOXEL CANYON** | A 90s voxel flight over an endless landscape of seas, hills and snowy peaks – a new world every time. Above it a space-age sky: an aurora that is your spectrum, stars and a ringed planet that turn as you bank. The flight speeds up with the music, every hit sends a shock wave rolling across the land, the bass lifts the mountains and every bar flashes. (v2.11; replaces CLASSIC) |
 | **2 SHOWTIME** | Everything at once: ten layer lights that flash on every hit, VU columns at both edges, a spectrum skyline with falling caps, an oscilloscope across the horizon and a neon floor rolling towards you on the beat. |
 | **3 SUPERSCOPE** | The waveform as a glowing 3D ribbon that slowly tumbles; every bar it takes a new shape – ring, spiral, figure eight, wave carpet – and the bass pumps its size. (v2.06) |
 | **4 GEISS** | A feedback plasma in the spirit of the classic visualiser plug-ins: each frame the last picture is zoomed, turned, blurred and faded, and the waveform, the hits and a ring on every bar are painted into it – everything smears into flowing, colour-cycling trails. Chunky 6 x 6 pixels, full screen. (v2.07) |
@@ -611,7 +612,7 @@ at the top shows the style, the theme, `[AUTO]` and the keys for a few seconds a
 | **8 SPEAKER** | A big woofer pumping on the kick (the cone rings and dust cap push out), glitter flying off on accents, the tweeter fizzing with the highs and the bass port puffing rings. (v2.06) |
 | **9 ROBOT DJ** | A pixel robot behind two turntables and a mixer: it nods on the beat, its chest light thumps with the bass, the mixer meters dance, it scratches on big hits, throws its arms up on a loud bar and fires laser eyes on accents. (v2.07) |
 | **10 DISCO CROWD** | A mirror ball throwing sparkles, eight pixel dancers (one per layer) jumping on their hits and waving with the hi-hats, a stage-diver surfing over them every four bars, and the light-up floor flashing under their feet. (v2.07; replaces DISCO) |
-| **11 DEMO SCENE** | A home-computer demo: copper bars rolling through the middle (wider with the bass), a sine-wave text scroller with your project and tempo, a parallax starfield and a chrome MOFFE logo bouncing on the beat. (v2.06) |
+| **11 HYPERSPACE** | Warp speed: stars streak out from behind a slowly turning wireframe planet with rings. The streaks stretch with the bass, every bar is a warp jump (long white streaks), every hit fires a photon ring in its layer's colour through the ring plane, the planet swells with the bass and the HUD shows the WARP factor. (v2.11; replaces DEMO SCENE) |
 | **12 SUNSET DRIVE** | An 80s neon sunset: violet-to-orange sky with twinkling stars, a striped sun that breathes with the bass while its stripes slide down, mountain silhouettes, palm trees and a neon grid road rolling towards you on the beat. (v2.06) |
 | **13 STEP GRID** | Your pattern itself: ten rows (layers) of steps across the bank, a play head sweeping along and every step lighting up as it plays (muted layers dimmed). (v2.06) |
 | **14 PIANO ROLL** | Every note of the bank's melody layers (TONE / SYNTH) at its pitch and length across the loop in its layer's colour, harmony layers as outlined notes beside their leader. Notes light up as the play head passes; a song TRANSPOSE moves them all and shows the step. (v2.07) |
@@ -624,8 +625,9 @@ at the top shows the style, the theme, `[AUTO]` and the keys for a few seconds a
 
 v2.06/v2.07 retired PHASE (now SUPERSCOPE), SPECTRUM (now CLASSIC), METERS (now MOUTH), RAIN and
 FIREWORKS (now DEMO SCENE and SUNSET DRIVE), TUNNEL (now MILK TUNNEL) and DISCO (now DISCO CROWD).
+v2.11 replaced CLASSIC and DEMO SCENE with VOXEL CANYON and HYPERSPACE.
 
-- The visuals follow the sequencer while it plays (floor, road, orbit, tunnel, logo bounce and beat
+- The visuals follow the sequencer while it plays (floor, road, orbit, tunnel, warp jumps and beat
   ticks lock to the tempo) and the TEMPO setting when it is stopped.
 - An alert (e.g. a save question) switches VISUALS off so you can answer it.
 - The style, theme, AUTO and INFO are kept until power-off.
@@ -972,6 +974,17 @@ uses the three FM knobs of the **MOD** page, renamed for it, and the OSC and MOD
 ### Filter SLOPE 24 dB
 FILTER 1 and 2, knob 3 **SLOPE**: 06, 12 and now **24** dB per octave. The steeper slope cuts
 harder above (or below) the cutoff; RESONANCE stays as musical as at 12 dB.
+
+### New visuals: VOXEL CANYON and HYPERSPACE
+Two new [VISUALS](#8-visuals--full-screen-music-visuals-v200-all-new-line-up-in-v206) styles
+(HOME on the home screen, then LEFT / RIGHT); they take the places of CLASSIC and DEMO SCENE.
+- **VOXEL CANYON** (style 1): fly low over an endless landscape in chunky 90s pixels – seas,
+  hills and snowy peaks, a new world each time you pick it. The aurora in the sky is your
+  spectrum; a ringed planet and the stars turn as you bank. Hits roll shock waves across the land,
+  the bass lifts the mountains, every bar flashes. Try the OCEAN or SYNTHWAVE colours.
+- **HYPERSPACE** (style 11): stars streak past a turning wireframe planet with rings. Every bar
+  is a warp jump, every hit fires a photon ring in its layer's colour, and the HUD shows the WARP
+  factor (tempo and energy).
 
 ---
 

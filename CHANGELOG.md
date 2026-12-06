@@ -77,6 +77,20 @@ Center panel graphs, GLOBAL DSP view and ABOUT, SYNC panel, SWING, LOOP, PLUCK /
   variables. A namespace-scope `const` table has internal linkage, so every .cpp that used one had
   its own copy (kNumberDataLibrary six times, sinTable four, ...). Same values, same code; the map
   file now shows no duplicated table. Flash 818/896 KB (was 883).
+- **VISUALS: VOXEL CANYON and HYPERSPACE** (`Global/SpaceScenes.h`, new; host-tested and previewed
+  as PNG in `Tests/test_space.cpp`) replace CLASSIC and DEMO SCENE, the two styles with the edition
+  name in them (still 20 styles; SPEAKER's badge now reads DRUMBOY, the robot is DJ DRUMBOY, INFO
+  without a project name shows UNTITLED). VOXEL CANYON: a 90s voxel flight (front-to-back column
+  renderer with an occlusion line, bilinear height and light) over a tileable fractal map (5
+  octaves of value noise, histogram-remapped to 22 % sea, steep peaks), a new world each time;
+  space-age sky with a spectrum aurora, stars and a ringed planet turning with the heading. Hits
+  roll shock waves across the land, the bass lifts it, bars flash. Drawn in the GEISS / MILK
+  buffer (160 x 88, 6 x 6 blocks). HYPERSPACE: full-resolution vectors - warp streaks out from
+  behind a rotating wireframe planet with rings (back half hidden, ring behind the planet hidden),
+  photon rings per hit in the layer colour, a warp jump on every bar, WARP factor on the HUD. Drawn
+  incrementally; the test checks that erasing leaves a black screen and nothing is drawn off it.
+  Both use the shared pixel-buffer union (no new RAM; DTCM 113 KB with the old styles' state gone).
+  Flash 836/896 KB.
 - RAM: column tables and compose buffers in DTCM (`PANEL_RAM`, ~9.5 KB; DTCM 114/128 KB).
   Flash +30 KB (866/896 KB).
 - `Tests/test_panel.cpp`: every panel (and the DSP view) stays inside its area, an update equals a fresh draw, and

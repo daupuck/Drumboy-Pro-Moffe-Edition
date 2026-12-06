@@ -36,6 +36,8 @@ rolled back to the factory firmware the same way.
 - **Three new synth voices:** **PLUCK** (a plucked string: banjo, harp, koto, nylon, steel),
   **RING** (ring modulation: bells, metal, robots) and **FOLD** (a wavefolder for west-coast
   leads and basses), with 9 new presets. Plus a **24 dB** setting for both master filters.
+- **Two new VISUALS:** **VOXEL CANYON** (a 90s voxel flight over endless mountains under an aurora
+  and a ringed planet) and **HYPERSPACE** (a warp starfield streaking past a wireframe planet).
 
 → **[How to use it](MOFFE-EDITION.md#14-live-graphs-swing-and-new-voices-v211)**
 
