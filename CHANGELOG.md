@@ -5,7 +5,7 @@ SD-card package is named after it). Rolling back = installing an older package.
 
 ## v2.11 (in progress, not hardware-tested)
 
-Center panel graphs, GLOBAL DSP view, SWING, PLUCK. `kVersionMinor` 11.
+Center panel graphs, GLOBAL DSP view and ABOUT, SYNC panel, SWING, PLUCK. `kVersionMinor` 11.
 
 - **`Core/Library/Panel/`**: the panel renderer and shared graphs of the official Randomwaves
   firmware V1.10 (`common/panel`, MIT; credited in NOTICE), recoloured to Gold Rush (`kAccent` gold,
@@ -21,7 +21,7 @@ Center panel graphs, GLOBAL DSP view, SWING, PLUCK. `kVersionMinor` 11.
   physical units. The LFO table (64 KB) is reached through `lfo_table()` in `ControllerLayer.cpp`
   for the same reason. Rhythm has no swing or loop in this firmware (shown straight, whole song).
 - **GLOBAL DSP view** (`Panel/FlowGraph.*`, new): in GLOBAL, hold ADD and press HOME to swap the
-  songs for an overview of the whole sound engine, the same again gives the songs back (HOME alone
+  songs for an overview of the whole sound engine (pressed again: ABOUT, then the songs; HOME alone
   still starts VISUALS). Ten LFO boxes (wave, rate, on/off) and the signal chain FIL 1 / FIL 2 ->
   EFF 1 / EFF 2 / REVERB -> EQ -> MIX, each box with a small live graph of its settings (filter
   and EQ response, delay repeats, compressor curve, drive, reverb tail, master/limiter) and
@@ -51,6 +51,12 @@ Center panel graphs, GLOBAL DSP view, SWING, PLUCK. `kVersionMinor` 11.
   pages draw the real string over its ring time. Five presets (BANJO BOB, HARP SEAL, KOTO KID,
   NYLON NAP, STEEL TOE); random "pluck" sounds become strings now and then.
   `Tests/test_pluck.cpp`: tuning, ring time, brightness, bounds, level, voice life, SLIDE, knob order.
+- **SYNC panel** in the IO menu (the V1.10 SyncGraph, now wired): SYNC IN / OUT and MIDI IN / OUT
+  lanes over one bar with their PPQN, the role (INTERNAL / MASTER / SLAVE), the tempo, and live
+  squares while a sync pulse or MIDI clock comes in.
+- **GLOBAL ABOUT**: held ADD + HOME in GLOBAL now steps songs -> DSP view -> ABOUT -> songs. ABOUT
+  shows firmware, base, processor, audio, SD card (cached space, no FAT scan), SYNC IN / OUT,
+  MIDI IN / OUT and CPU load / peak (values redraw when they change), plus credits.
 - RAM: column tables and compose buffers in DTCM (`PANEL_RAM`, ~9.5 KB; DTCM 114/128 KB).
   Flash +30 KB (866/896 KB).
 - `Tests/test_panel.cpp`: every panel (and the DSP view) stays inside its area, an update equals a fresh draw, and

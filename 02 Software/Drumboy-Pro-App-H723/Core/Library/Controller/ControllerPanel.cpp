@@ -3,13 +3,13 @@
 #include "Panel.h"
 
 // v2.11 CENTER PANEL: live graphs of the sound in the FILTER, EQ, EFFECT, REVERB, LFO, MIXER,
-// RHYTHM and METRONOME menus, drawn over the beat grid (x 305-939, y 131-439; the layer names stay).
+// RHYTHM, METRONOME and IO (SYNC) menus, drawn over the beat grid (x 305-939, y 131-439; the layer names stay).
 // The graphs come from Randomwaves firmware V1.10 (Core/Library/Panel, MIT, recoloured). This file
 // turns the Moffe/v1.01 settings into their views (physical units) and decides when the panel is
 // open. panel_service() runs in the main loop: it builds the view of the current menu and redraws
 // only the pixels that changed, so no setter needs to know about the panel.
-// Held ADD + HOME shows the DSP view (FlowGraph: every LFO and the whole signal chain) in GLOBAL
-// instead of the songs; the same again gives the songs back.
+// Held ADD + HOME in GLOBAL steps through the songs, the DSP view (FlowGraph: every LFO and the
+// whole signal chain) and ABOUT (firmware, hardware, SD card, SYNC / MIDI, CPU).
 
 namespace {
 
@@ -37,6 +37,13 @@ const uint16_t kPanelAreaY = 131;
 const uint16_t kPanelAreaW = 939 - 305 + 1;
 const uint16_t kPanelAreaH = 439 - 131 + 1;
 
+const uint8_t KIND_ABOUT = panel::KIND_PRODUCT + 5;  // GLOBAL ABOUT (drawn here, no Renderer)
+const uint8_t kAboutRows = 5;
+const uint16_t kAboutColX[2] = {319, 631};
+const uint16_t kAboutColRightX[2] = {591, 903};
+const uint16_t kAboutRowY = 226;
+const uint16_t kAboutRowPitch = 26;
+
 }  // namespace
 
 uint8_t Controller::panel_kindForMenu() const {
@@ -53,7 +60,8 @@ uint8_t Controller::panel_kindForMenu() const {
         case MIXER_MENU: return panel::KIND_MIXER;
         case RHYTHM_MENU: return panel::KIND_RHYTHM;
         case METRO_MENU: return panel::KIND_METRO;
-        case GLOBAL_MENU: return panelFlow ? panel::KIND_FLOW : static_cast<uint8_t>(panel::KIND_NONE);
+        case IO_MENU: return panel::KIND_SYNC;
+        case GLOBAL_MENU: return (panelGlobalView == 1) ? panel::KIND_FLOW : ((panelGlobalView == 2) ? KIND_ABOUT : static_cast<uint8_t>(panel::KIND_NONE));
         default: return panel::KIND_NONE;
     }
 }
@@ -66,6 +74,8 @@ void Controller::panel_open() {
     panel::FlowView flow;
     if (want == panel::KIND_FLOW) {
         panel_buildFlow(flow);
+    } else if (want == KIND_ABOUT) {
+        // drawn below
     } else if (!panel_buildView(view)) {
         return;
     }
@@ -76,6 +86,8 @@ void Controller::panel_open() {
     panelSurface.lcd = &lcd;
     if (want == panel::KIND_FLOW) {
         flowRenderer.open(flow);
+    } else if (want == KIND_ABOUT) {
+        panel_drawAbout(true);
     } else {
         panelRenderer.open(view);
     }
@@ -118,6 +130,10 @@ void Controller::panel_service() {
         return;
     }
     panelSurface.lcd = &lcd;
+    if (want == KIND_ABOUT) {
+        panel_drawAbout(false);
+        return;
+    }
     if (want == panel::KIND_FLOW) {
         panel::FlowView flow;
         panel_buildFlow(flow);
@@ -135,8 +151,64 @@ void Controller::panel_service() {
 }
 
 void Controller::panel_toggleFlow() {
-    /// @brief Held ADD + HOME in GLOBAL: the DSP view instead of the songs, or the songs back.
+    /// @brief Held ADD + HOME in GLOBAL: songs -> DSP view -> ABOUT -> songs.
 
-    panelFlow = !panelFlow;
+    panelGlobalView = (panelGlobalView + 1) % 3;
     panelTick = HAL_GetTick() - 40;  // at once, not after the next 40 ms tick
+}
+
+void Controller::panel_drawAbout(bool full) {
+    /// @brief GLOBAL ABOUT in the panel area: title, two columns of five rows (label grey, value
+    /// white right-aligned) and the credits. full: everything (the area was cleared); otherwise
+    /// only the values, and only when one of them changed (SYNC / MIDI settings, CPU load).
+
+    char v[kAboutRows * 2][20];
+    panel_aboutValues(v);
+    uint32_t key = 2166136261u;  // FNV-1a over the values
+    for (uint8_t i = 0; i < kAboutRows * 2; i++) {
+        for (const char* c = v[i]; *c; c++) key = (key ^ static_cast<uint8_t>(*c)) * 16777619u;
+    }
+    if (!full && (key == panelAboutKey)) return;
+    panelAboutKey = key;
+
+    lcd.setBackColor(BLACK);
+    if (full) {
+        lcd.setAlignment(LEFT);
+        lcd.setFont(FONT_10x14);
+        lcd.setForeColor(WHITE);
+        lcd.drawText("DRUMBOY PRO", 11, kAboutColX[0], 152);
+        lcd.setFont(FONT_05x07);
+        lcd.setForeColor(kAccentColor);
+        char ed[32];
+        snprintf(ed, sizeof(ed), "%s EDITION V%u.%02u", kEditionName, static_cast<unsigned>(kVersionMajor), static_cast<unsigned>(kVersionMinor));
+        lcd.drawText(ed, static_cast<uint8_t>(strlen(ed)), kAboutColX[0], 176);
+        lcd.setForeColor(GRAY_35);
+        for (uint16_t x = kAboutColX[0]; x <= kAboutColRightX[1]; x += 3) {
+            lcd.drawPixel(x, 200);
+            lcd.drawPixel(x, kAboutRowY + (kAboutRows * kAboutRowPitch) - 6);
+        }
+        static const char* const kLabel[kAboutRows * 2] = {"FIRMWARE", "BASED ON", "PROCESSOR", "AUDIO", "SD CARD",
+                                                           "SYNC IN", "SYNC OUT", "MIDI IN", "MIDI OUT", "CPU"};
+        lcd.setForeColor(GRAY_50);
+        for (uint8_t i = 0; i < kAboutRows * 2; i++) {
+            lcd.drawText(kLabel[i], static_cast<uint8_t>(strlen(kLabel[i])), kAboutColX[i / kAboutRows], kAboutRowY + ((i % kAboutRows) * kAboutRowPitch));
+        }
+        const char* c1 = "GRAPHS, DSP VIEW AND SWING AFTER RANDOMWAVES V1.10 (MIT)";
+        const char* c2 = "GITHUB.COM/DAUPUCK/DRUMBOY-PRO-MOFFE-EDITION";
+        lcd.drawText(c1, static_cast<uint8_t>(strlen(c1)), kAboutColX[0], 382);
+        lcd.drawText(c2, static_cast<uint8_t>(strlen(c2)), kAboutColX[0], 398);
+    }
+    // values: right-aligned, padded on the left so a shorter one covers a longer one
+    lcd.setFont(FONT_05x07);
+    lcd.setAlignment(RIGHT);
+    lcd.setForeColor(WHITE);
+    for (uint8_t i = 0; i < kAboutRows * 2; i++) {
+        char text[20];
+        const size_t n = strnlen(v[i], 18);
+        memset(text, ' ', 18 - n);
+        memcpy(text + 18 - n, v[i], n);
+        text[18] = 0;
+        lcd.drawText(text, 18, kAboutColRightX[i / kAboutRows], kAboutRowY + ((i % kAboutRows) * kAboutRowPitch));
+    }
+    lcd.setAlignment(LEFT);
 }

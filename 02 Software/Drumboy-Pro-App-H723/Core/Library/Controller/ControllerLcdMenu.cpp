@@ -4818,7 +4818,9 @@ namespace {
 // "   LOWPASS" -> "LOWPASS"
 void trimmed(char* out, size_t n, const char* in) {
     while (*in == ' ') in++;
-    snprintf(out, n, "%s", in);
+    size_t i = 0;
+    for (; ((i + 1) < n) && (in[i] != 0); i++) out[i] = in[i];
+    if (n > 0) out[i] = 0;
 }
 
 float dbOfGain(float g) { return 20.0f * log10f((g > 1.0e-6f) ? g : 1.0e-6f); }
@@ -5006,6 +5008,29 @@ bool Controller::panel_buildView(panel::View& v) {
             v.metro.accent = 0.5f;
             return true;
         }
+        case panel::KIND_SYNC: {
+            // IO menu: the four clock lanes over one bar, the role and the tempo, live squares
+            // while a sync pulse or MIDI clock comes in.
+            snprintf(v.title, sizeof(v.title), "SYNC");
+            const uint32_t now = HAL_GetTick();
+            const auto midiMode = [](uint8_t m) -> uint8_t {
+                if (m > 3) return 0;
+                return kIoMidiModeDataLibrary[m].clockEnabled ? 2 : ((m > 0) ? 1 : 0);  // 2: carries clock
+            };
+            v.sync.syncIn = io.syncIn;
+            v.sync.syncOut = io.syncOut;
+            v.sync.midiIn = midiMode(io.midiIn);
+            v.sync.midiOut = midiMode(io.midiOut);
+            v.sync.inPpqn = kIoSyncPpqnDataLibrary[(io.syncInPpqn < 6) ? io.syncInPpqn : 5].ppqn;
+            v.sync.outPpqn = kIoSyncPpqnDataLibrary[(io.syncOutPpqn < 6) ? io.syncOutPpqn : 5].ppqn;
+            v.sync.measure = rhythm.measure;
+            v.sync.role = io.sync.slaveMode ? 2 : (io.sync.masterMode ? 1 : 0);
+            const uint32_t pulse = io.sync.rxPulseLastTick;
+            v.sync.liveSync = ((pulse != 0) && ((now - pulse) < 150)) ? 1 : 0;
+            v.sync.liveMidi = (io.midi.rxClock && (io.midi.rxClockCount != 0) && ((now - io.midi.rxClockBeatStart) < 1500)) ? 1 : 0;
+            v.sync.tempo10 = static_cast<uint16_t>(rhythm.tempo * 10);
+            return true;
+        }
         case panel::KIND_EFFECT: {
             const uint8_t n = (menu == EFFECT_1_MENU) ? 1 : 0;
             const Effect& e = effect[n];
@@ -5041,4 +5066,39 @@ void Controller::panel_buildFlow(panel::FlowView& v) {
         trimmed(o.rate, sizeof(o.rate), kLfoRateDataLibrary[l.rate].nameLongR);
         o.table = lfo_table(l.type, o.tableLen);
     }
+}
+
+void Controller::panel_aboutValues(char (*v)[20]) {
+    /// @brief GLOBAL ABOUT values (ControllerPanel.cpp draws them): firmware, base, processor,
+    /// audio, SD card (from the cached space: no FAT scan), SYNC IN / OUT, MIDI IN / OUT, CPU.
+
+    char a[12];
+    snprintf(v[0], 20, "%s V%u.%02u", kEditionName, static_cast<unsigned>(kVersionMajor), static_cast<unsigned>(kVersionMinor));
+    snprintf(v[1], 20, "RANDOMWAVES V1.01");
+    snprintf(v[2], 20, "STM32H723 550 MHZ");
+    snprintf(v[3], 20, "SGTL5000 44.1 KHZ");
+    if (sd.totalSpace > 0) {
+        const unsigned usedT = (static_cast<unsigned>(sd.usedSpace) * 10u + 512u) / 1024u;   // MiB -> tenths of GiB
+        const unsigned totalT = (static_cast<unsigned>(sd.totalSpace) * 10u + 512u) / 1024u;
+        snprintf(v[4], 20, "%u.%u / %u.%u GB", usedT / 10, usedT % 10, totalT / 10, totalT % 10);
+    } else {
+        snprintf(v[4], 20, "--");
+    }
+    const uint8_t syncIn = (io.syncIn < 3) ? io.syncIn : 0;
+    const uint8_t syncOut = (io.syncOut < 4) ? io.syncOut : 0;
+    trimmed(a, sizeof(a), kIoSyncInDataLibrary[syncIn].nameLongR);
+    if (syncIn == 0) snprintf(v[5], 20, "%s", a);
+    else snprintf(v[5], 20, "%.8s %u PPQN", a, static_cast<unsigned>(kIoSyncPpqnDataLibrary[(io.syncInPpqn < 6) ? io.syncInPpqn : 5].ppqn));
+    trimmed(a, sizeof(a), kIoSyncOutDataLibrary[syncOut].nameLongR);
+    if (syncOut == 0) snprintf(v[6], 20, "%s", a);
+    else snprintf(v[6], 20, "%.8s %u PPQN", a, static_cast<unsigned>(kIoSyncPpqnDataLibrary[(io.syncOutPpqn < 6) ? io.syncOutPpqn : 5].ppqn));
+    for (uint8_t k = 0; k < 2; k++) {
+        const uint8_t mode = (k == 0) ? io.midiIn : io.midiOut;
+        const uint8_t chan = (k == 0) ? io.midiInChannel : io.midiOutChannel;
+        trimmed(a, sizeof(a), kIoMidiModeDataLibrary[(mode < 4) ? mode : 0].nameLongR);
+        if ((mode == 0) || (mode >= 4)) snprintf(v[7 + k], 20, "%s", a);
+        else if (chan >= 16) snprintf(v[7 + k], 20, "%.10s OMNI", a);
+        else snprintf(v[7 + k], 20, "%.10s CH %u", a, static_cast<unsigned>((chan + 1) & 31));
+    }
+    snprintf(v[9], 20, "%u%%  PEAK %u%%", static_cast<unsigned>((cpuLoadPermille + 5) / 10), static_cast<unsigned>((cpuPeakPermille + 5) / 10));
 }

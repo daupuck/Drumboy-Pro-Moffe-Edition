@@ -1299,11 +1299,14 @@ class Controller {
     uint8_t panelKind = 0;                               // panel::Kind on screen (0 = the beat grid is shown)
     uint32_t panelTick = 0;
     bool panelEnabled = true;
-    bool panelFlow = false;                              // GLOBAL shows the DSP view instead of the songs (held ADD + HOME)
+    uint8_t panelGlobalView = 0;                         // GLOBAL: 0 the songs, 1 the DSP view, 2 ABOUT (held ADD + HOME steps on)
+    uint32_t panelAboutKey = 0;                          // ABOUT: what its changing values were drawn from
     uint8_t panel_kindForMenu() const;
     bool panel_buildView(panel::View& v);
     void panel_buildFlow(panel::FlowView& v);
     void panel_toggleFlow();
+    void panel_aboutValues(char (*v)[20]);
+    void panel_drawAbout(bool full);
     void panel_open();
     void panel_close();
     void panel_forget();
