@@ -20,14 +20,14 @@ compared with the factory firmware: what each feature does and how to use it on 
 > the firmware may affect your warranty with Randomwaves. Report problems in this repository's
 > [Issues](../../issues), not to Randomwaves.
 
-> **Status (3 November 2026):** every version is built, unit-tested and verified by CI. Tested on
+> **Status (6 December 2026):** every version is built, unit-tested and verified by CI. Tested on
 > a Drumboy Pro by the maintainer: song mode (v1.07); the melody layers with notes, GLIDE and
 > TRANSPOSE, and the CPU meter (v1.09: CPU PEAK about 42 % with all 10 layers playing, two of them
 > TONE, and chorus, delay, reverb and both filters on); the pad keyboard and the melody generator
 > (v1.10); from v2.00, in its test builds: SYNTH layers, erasing on the EUCLID/NOTE pages, DETUNE,
 > SUB, NOISE, DRIVE, GLIDE, WAVE = SAMPLE and SLIDE; AUTOSAVE and resume (v2.01); names for
-> projects and drumkits (v2.02); song transpose (v2.03). **Not yet tested on a device:** the rest of v2.00 (presets,
-> random sounds, AMP and LFO pages, PAD HOLD, VISUALS, the new look), v2.04 (harmony layers), v2.05 (FM, pitch envelope, filter attack), v2.06 and v2.07 (the new visuals), v2.08 (MIDI keyboard, arpeggiator), v2.09 (freeze fixes), v2.10 (drum synth), v2.11 (graphs, swing, new voices). Each release says what has been tested on hardware;
+> projects and drumkits (v2.02); song transpose (v2.03); v2.09 to v2.11 (freeze fixes, drum synth, graphs, swing and the new voices) in December 2026, with no problems found. **Not yet tested on a device:** the rest of v2.00 (presets,
+> random sounds, AMP and LFO pages, PAD HOLD, VISUALS, the new look), v2.04 (harmony layers), v2.05 (FM, pitch envelope, filter attack), v2.06 and v2.07 (the new visuals), v2.08 (MIDI keyboard, arpeggiator). Each release says what has been tested on hardware;
 > please report anything odd in [Issues](../../issues).
 
 ## What's new in v2.11 – live graphs, swing and new voices

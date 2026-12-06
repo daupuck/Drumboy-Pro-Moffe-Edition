@@ -3,7 +3,7 @@
 Application firmware versions (`kVersionMajor.kVersionMinor` in the app's `Global.h`; the
 SD-card package is named after it). Rolling back = installing an older package.
 
-## v2.11 (in progress, not hardware-tested)
+## v2.11
 
 Center panel graphs, GLOBAL DSP view and ABOUT, SYNC panel, SWING, PLUCK / RING / FOLD, 24 dB filter. `kVersionMinor` 11.
 
