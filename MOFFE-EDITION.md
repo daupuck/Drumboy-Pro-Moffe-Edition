@@ -39,7 +39,7 @@ compared with the factory firmware: what each feature does and how to use it on 
 | 🔁 | **[LOOP](#loop)** | Hold ADD and turn BAR in the Rhythm menu: the bars you are playing repeat while you work on them. |
 | 🕺 | **[SWING](#swing)** | METRONOME menu knobs 7 and 8. Every second step comes later, 50–75 %, on a 1:4 to 1:32 grid. Change it any time: the beats stay where you put them. |
 | 🪕 | **[PLUCK, RING, FOLD](#new-synth-voices-pluck-ring-and-fold)** | Three new SYNTH voices on the WAVE knob after FM: a plucked string, ring modulation and a wavefolder, each with its own MOD page knobs and 9 new presets. |
-| 🎹 | **[Classic synths](#classic-synth-presets)** | 10 new presets in tribute to legendary synths, from `MINI MOOSE` to `TB-3PO`. |
+| 🎹 | **[Classic synths and deep basses](#classic-synth-presets)** | 32 new presets: 14 tributes to legendary synths (`MINI MOOSE` to `TB-3PO`) and 18 deep basses after classic bass synths. 120 synth presets in all. |
 | 🎚️ | **[24 dB filter](#filter-slope-24-db)** | FILTER 1 and 2 have a steeper SLOPE for big sweeps and dark basses. |
 | 🪐 | **[VOXEL CANYON, HYPERSPACE](#new-visuals-voxel-canyon-and-hyperspace)** | Two new VISUALS: a 90s voxel flight over endless mountains under an aurora and a ringed planet, and a warp starfield streaking past a wireframe planet. |
 
@@ -977,21 +977,48 @@ FILTER 1 and 2, knob 3 **SLOPE**: 06, 12 and now **24** dB per octave. The steep
 harder above (or below) the cutoff; RESONANCE stays as musical as at 12 dB.
 
 ### Classic synth presets
-Ten new SYNTH presets (SOUND page, PRESET knob, in alphabetical order with the others) in tribute
-to legendary synthesizers. The names are a wink, not the real thing:
+32 new SYNTH presets (SOUND page, PRESET knob, in alphabetical order with the others), 120 in
+all. Fourteen are tributes to legendary synthesizers; the names are a wink, not the real thing:
 
 | Preset | Tribute to | Sound |
 |---|---|---|
 | `BLADE RUNS` | Yamaha CS-80 | Vangelis brass that swells in slowly and sings with vibrato |
+| `BUCHLA-LA` | Buchla 100 | West-coast folded "bongo" pluck |
 | `DX7 UP` | Yamaha DX7 | Punchy 80s FM bass |
+| `FAIRYLIGHT` | Fairlight CMI | The 80s orchestra hit |
 | `HARP 2600` | ARP 2600 | Ring-modulated lead, straight from the patch cords |
 | `JOOPITER` | Roland Jupiter-8 | Lush, wide, detuned poly pad |
 | `JUNE-O 106` | Roland Juno-106 | Chorused square pad |
 | `MINI MOOSE` | Minimoog Model D | Fat ladder-filter bass with sub |
 | `MS. TWENTY` | Korg MS-20 | Screaming, overdriven resonant filter |
-| `OBI-WAN X` | Oberheim OB-X | Big brass stab (think 80s rock anthems) |
+| `OBI-WAN X` | Oberheim OB-X / OB-Xa | Big brass stab (think 80s rock anthems) |
+| `PPG WAVEY` | PPG Wave | Glassy digital wavetable sweep |
 | `PROFIT 5` | Sequential Prophet-5 | Sweeping poly brass |
+| `PUTNEY PAL` | EMS VCS 3 "The Putney" | Random-filter sci-fi bleeps |
 | `TB-3PO` | Roland TB-303 | Deep, squelchy acid bass (play it on the NOTE page with SLIDE) |
+
+And 18 **deep basses** after classic bass synths:
+
+| Preset | Tribute to | Sound |
+|---|---|---|
+| `BASS STAYS` | Novation Bass Station | Rubbery punch |
+| `BON VOYAGE` | Moog Voyager | Deep and warm |
+| `CS-FIFTEEN` | Yamaha CS-15 | Slowly breathing filter bass |
+| `GRANDMA MO` | Moog Grandmother | Warm, bouncy |
+| `HOOVER UP` | Roland Alpha Juno | The rave "hoover" |
+| `MINIBRUTUS` | Arturia MiniBrute | Brutal overdriven saw |
+| `MO-FOE` | DSI Mopho | Sub-heavy with grit |
+| `MONOPOOLY` | Korg Mono/Poly | Four detuned oscillators |
+| `OB-SIX PAK` | Oberheim OB-6 | Growling poly bass |
+| `PRO-WON` | Sequential Pro-One | Tight, plucky |
+| `PRODIGEE` | Moog Prodigy | Two detuned oscillators |
+| `SEMI-GOOD` | Oberheim SEM | Round 12 dB bass |
+| `SH-2 SHH` | Roland SH-2 | Clean sine sub |
+| `SHY 101` | Roland SH-101 | Snappy square with sub |
+| `SUB FATTY` | Moog Sub Phatty | Gritty, driven sub |
+| `TAURUS MOO` | Moog Taurus | Huge rumbling bass pedals |
+| `VOLCA-NO` | Korg volca bass | Resonant wobble |
+| `WASP NEST` | EDP Wasp | Buzzing, nasal |
 
 ### New visuals: VOXEL CANYON and HYPERSPACE
 Two new [VISUALS](#8-visuals--full-screen-music-visuals-v200-all-new-line-up-in-v206) styles
@@ -1054,7 +1081,7 @@ Two new [VISUALS](#8-visuals--full-screen-music-visuals-v200-all-new-line-up-in-
 | **v2.01** | **AUTOSAVE** (File menu, knob 5) and **RESUME LAST SESSION?** at power-on; **crash-safe saving** for projects and drumkits; the File menu starts at the current project's slot. |
 | **v2.02** | **Names** for projects and drumkits: shown in LOAD / SAVE / CLEAR, edited with knobs 6–7, or rolled at random with knob 8. |
 | **v2.03** | Song mode **TRANSPOSE** per chain step (ADD + knob 7 in the Rhythm menu): melody layers move along their scale, drums stay. |
-| **v2.11** | **Live graphs** in the FILTER, EQ, EFFECT, REVERB, LFO, MIXER, RHYTHM, METRONOME and IO menus; GLOBAL **DSP view** and **ABOUT** (hold ADD + HOME); **SWING** (METRONOME knobs 7–8); **LOOP** (ADD + BAR); **PLUCK**, **RING** and **FOLD** synth voices with 9 presets; 10 **classic-synth presets**; FILTER **SLOPE 24 dB**; the firmware is 66 KB smaller. |
+| **v2.11** | **Live graphs** in the FILTER, EQ, EFFECT, REVERB, LFO, MIXER, RHYTHM, METRONOME and IO menus; GLOBAL **DSP view** and **ABOUT** (hold ADD + HOME); **SWING** (METRONOME knobs 7–8); **LOOP** (ADD + BAR); **PLUCK**, **RING** and **FOLD** synth voices with 9 presets; 14 **classic-synth** and 18 **deep bass** presets (120 synth presets); FILTER **SLOPE 24 dB**; the firmware is 66 KB smaller. |
 | **v2.10** | **DRUM SYNTH**: ten synthesized drums on SYNTH layers (KICK, SNARE, TOM, CLAP, HAT, CYMBAL, RIM, COWBELL, CONGA, ZAP), DRUM + SHAPE pages, VARIANCE, CHOKE, ACCENT, drums play notes, 22 drum presets, random drums and variations. |
 | **v2.09** | **Freeze fixes**: the button / audio-chip bus recovers, no endless waits, crashes and hangs restart the device and show a code. |
 | **v2.08** | **MIDI keyboard** plays the selected TONE / SYNTH layer (in key, velocity, held, recorded); **ARP page** in Layer Song: arpeggiator with 5 modes, 5 rates, 1–3 octaves, 5 chords, GATE; MIDI in understands running status and velocity-0 note offs. |
