@@ -5,7 +5,9 @@ SD-card package is named after it). Rolling back = installing an older package.
 
 ## v2.11
 
-Center panel graphs, GLOBAL DSP view and ABOUT, SYNC panel, SWING, LOOP, PLUCK / RING / FOLD, 24 dB filter. `kVersionMinor` 11.
+Center panel graphs, GLOBAL DSP view and ABOUT, SYNC panel, SWING, LOOP, PLUCK / RING / FOLD, 24 dB filter,
+VOXEL CANYON and HYPERSPACE visuals, 32 new synth presets (120 in all). `kVersionMinor` 11.
+Released together with v2.09 and v2.10. Tested on a device except LOOP, the two new visuals and the new presets.
 
 - **`Core/Library/Panel/`**: the panel renderer and shared graphs of the official Randomwaves
   firmware V1.10 (`common/panel`, MIT; credited in NOTICE), recoloured to Gold Rush (`kAccent` gold,

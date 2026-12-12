@@ -27,7 +27,7 @@ compared with the factory firmware: what each feature does and how to use it on 
 > (v1.10); from v2.00, in its test builds: SYNTH layers, erasing on the EUCLID/NOTE pages, DETUNE,
 > SUB, NOISE, DRIVE, GLIDE, WAVE = SAMPLE and SLIDE; AUTOSAVE and resume (v2.01); names for
 > projects and drumkits (v2.02); song transpose (v2.03); v2.09 to v2.11 (freeze fixes, drum synth, graphs, swing and the new voices) in December 2026, with no problems found. **Not yet tested on a device:** the rest of v2.00 (presets,
-> random sounds, AMP and LFO pages, PAD HOLD, VISUALS, the new look), v2.04 (harmony layers), v2.05 (FM, pitch envelope, filter attack), v2.06 and v2.07 (the new visuals), v2.08 (MIDI keyboard, arpeggiator), and LOOP plus the VOXEL CANYON and HYPERSPACE visuals (added to v2.11 after that test). Each release says what has been tested on hardware;
+> random sounds, AMP and LFO pages, PAD HOLD, VISUALS, the new look), v2.04 (harmony layers), v2.05 (FM, pitch envelope, filter attack), v2.06 and v2.07 (the new visuals), v2.08 (MIDI keyboard, arpeggiator), and LOOP, the VOXEL CANYON and HYPERSPACE visuals and the 32 classic-synth and deep bass presets (added to v2.11 after that test). Each release says what has been tested on hardware;
 > please report anything odd in [Issues](../../issues).
 
 ## What's new in v2.11 – live graphs, swing and new voices
