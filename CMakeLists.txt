@@ -52,7 +52,8 @@ function(drumboy_firmware target project_dir opt_flags)
         "${dir}/Core/Library/Global"
         "${dir}/Core/Library/Lcd"
         "${dir}/Core/Library/Dac"
-        "${dir}/Core/Library/Controller")
+        "${dir}/Core/Library/Controller"
+        "${dir}/Core/Library/Panel")
 
     target_compile_definitions(${target} PRIVATE USE_PWR_LDO_SUPPLY USE_HAL_DRIVER STM32H723xx)
 

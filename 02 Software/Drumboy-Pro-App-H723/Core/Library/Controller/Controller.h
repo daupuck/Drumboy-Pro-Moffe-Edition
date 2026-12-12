@@ -59,6 +59,11 @@ extern "C" TIM_HandleTypeDef htim17;                                    // Sd ch
 extern "C" TIM_HandleTypeDef htim23;                                    // Beat sync timer
 extern "C" TIM_HandleTypeDef htim24;                                    // Limit alert timer
 
+namespace panel {
+struct View;
+struct FlowView;
+}
+
 class Controller {
    private:
     /* Core System Modules --------------------------------------- */
@@ -171,6 +176,8 @@ class Controller {
 
     uint16_t songInterval;                                              // Total samples in the full loop
     uint16_t barInterval;                                               // Total samples in one bar
+    volatile uint16_t swingGridTicks = 200;                             // v2.11 SWING (Swing.h), read by the sequencer interrupt
+    volatile uint16_t swingOffsetTicks = 0;                             // 0 = straight
     uint16_t measureInterval;                                           // Total samples in one measure (beat)
     uint16_t playInterval;                                              // Current sample position in the loop
     uint16_t stopInterval;                                              // Target position for planned stop
@@ -841,7 +848,17 @@ class Controller {
     void rhythm_setTempo(uint8_t tempo_);
     void rhythm_setMeasure(uint8_t measure_);
     void rhythm_setBar(uint8_t bar_);
+    void rhythm_setLoop(uint8_t bars_);
+    void lcd_loopPlay();
+    uint8_t loopBars = 0;                                // v2.11 LOOP (ADD + BAR): bars looped, 0 = off
+    volatile uint16_t loopStartInterval = 0;             // the looped block, read by the sequencer interrupt
+    volatile uint16_t loopEndInterval = 0;               // 0 = no loop
     void rhythm_setQuantize(uint8_t quantize_);
+    void rhythm_setSwing(uint8_t swing_);
+    void rhythm_setSwingGrid(uint8_t grid_);
+    void rhythm_applySwing();
+    uint16_t swingPlayInterval(uint16_t stored_) const { return swing::apply(stored_, swingGridTicks, swingOffsetTicks, barInterval); }
+    uint16_t swingStoreInterval(uint16_t played_) const { return swing::unapply(played_, swingGridTicks, swingOffsetTicks, barInterval); }
 
     /* Mixer Functions ------------------------------------------- */
 
@@ -1175,6 +1192,8 @@ class Controller {
     bool synthLayerSelected() const;             // the selected layer is a SYNTH layer
     bool synthInstPageActive() const;            // Layer Inst menu showing a SYNTH layer's pages
     uint8_t layerInstPage() const;               // SYNTH: the shown SynthPage (row of kEncoderSynthFunction)
+    EncoderFunc synthFunctionAt(uint8_t page_, uint8_t slot_) const;  // knob of a synth page (v2.10: DRUM/SHAPE for drums)
+    bool selectedIsDrum() const;                 // v2.10: the selected layer's synth sound is a drum
     void synth_playBeat(uint8_t layerNum_, float fillVolMultiplier_, int8_t note_, uint16_t lengthIntervals_, uint8_t beatFlags_);
     void note_setSlide(bool slide_);             // NOTE page: ADD + UP / DOWN on the selected beat
     void synth_change(EncoderFunc function_, bool up_);
@@ -1245,13 +1264,13 @@ class Controller {
     uint32_t visualAutoBars = 0;
     uint32_t visualAutoMs = 0;
     uint32_t visualLastBar = 0;
-    void visual_sceneClassic(bool init_);
+    void visual_sceneVoxel(bool init_);
     void visual_sceneShowtime(bool init_);
     void visual_sceneSuperscope(bool init_);
     void visual_sceneMouth(bool init_);
     void visual_sceneEyeballs(bool init_);
     void visual_sceneSpeaker(bool init_);
-    void visual_sceneDemo(bool init_);
+    void visual_sceneHyper(bool init_);
     void visual_sceneSunset(bool init_);
     void visual_sceneStepGrid(bool init_);
     void visual_sceneOrbit(bool init_);
@@ -1279,6 +1298,25 @@ class Controller {
     void lcd_drawSynthAmpGraph();
     void lcd_drawSynthLfoGraph();
     void lcd_drawSynthModGraph();                        // v2.05 MOD page
+    void lcd_drawDrumGraph(uint8_t page_);               // v2.10 DRUM / SHAPE pages: the hit, drawn from the real engine
+
+    // v2.11 center panel (ControllerPanel.cpp): live graphs over the beat grid in the sound menus
+    uint8_t panelKind = 0;                               // panel::Kind on screen (0 = the beat grid is shown)
+    uint32_t panelTick = 0;
+    bool panelEnabled = true;
+    uint8_t panelGlobalView = 0;                         // GLOBAL: 0 the songs, 1 the DSP view, 2 ABOUT (held ADD + HOME steps on)
+    uint32_t panelAboutKey = 0;                          // ABOUT: what its changing values were drawn from
+    uint8_t panel_kindForMenu() const;
+    bool panel_buildView(panel::View& v);
+    void panel_buildFlow(panel::FlowView& v);
+    void panel_toggleFlow();
+    void panel_aboutValues(char (*v)[20]);
+    void panel_drawAbout(bool full);
+    void panel_open();
+    void panel_close();
+    void panel_forget();
+    void panel_service();
+    const float* lfo_table(uint8_t type_, uint16_t& length_) const;  // ControllerLayer.cpp
     void lcd_updateSynthLfoCursor();                     // main loop: the moving position on the LFO page
     int16_t synthLfoCursorX = -1;
     uint32_t synthLfoCursorTick = 0;
@@ -1378,6 +1416,9 @@ class Controller {
     void metro_setPreviewLevel(uint8_t level_);
     void lcd_drawMetro_PreviewData();
     void lcd_drawMetro_PreviewLevelData();
+    void lcd_drawMetro_SwingData();
+    void lcd_drawPluckGraph(uint8_t page_);
+    void lcd_drawMetro_SwingGridData();
     void layerSong_moveSelectedBeat(bool direction_);
     void layerSong_shiftAllBeats(bool direction_);
     void layerSong_insertBeat();

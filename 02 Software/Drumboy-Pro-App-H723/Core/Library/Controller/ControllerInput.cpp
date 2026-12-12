@@ -320,7 +320,7 @@ void Controller::keyboard_action() {
                             }
                             if (recordActive) {
                                 if (!metronome.precountState) {
-                                    layerSong_setBeat(layerNum, activeSongBank, playInterval, 0, 0, 0, 0, true);
+                                    layerSong_setBeat(layerNum, activeSongBank, swingStoreInterval(playInterval), 0, 0, 0, 0, true);  // stored straight (SWING)
                                 } else {
                                     // Hit landed during precount; commit it to position 0 once playback starts.
                                     precountPendingBeat[layerNum] = true;
@@ -695,8 +695,13 @@ void Controller::keyboard_action() {
                                 break;
 
                             case KEY_CENTER:
-                                // HOME on the home screen: VISUALS mode (v1.14).
-                                if (!alertFlag) (menu == GLOBAL_MENU) ? visual_enter() : global_select();
+                                // HOME on the home screen: VISUALS mode (v1.14). Held ADD + HOME there: the DSP view (v2.11).
+                                if (alertFlag) break;
+                                if ((menu == GLOBAL_MENU) && keyboard.shiftKeyPress) {
+                                    panel_toggleFlow();
+                                } else {
+                                    (menu == GLOBAL_MENU) ? visual_enter() : global_select();
+                                }
                                 break;
 
                             case KEY_ADD:
@@ -1992,7 +1997,7 @@ void Controller::encoder_update() {
             } else if ((menuSafe == LAYER_SONG_MENU) && (layerSongPage == 3)) {
                 enc.function = kEncoderArpFunction[i];  // v2.08
             } else if (synthInstPageActive()) {
-                enc.function = kEncoderSynthFunction[layerInstPage()][i];  // SYNTH layer: OSC / FILTER / routing
+                enc.function = synthFunctionAt(layerInstPage(), i);  // SYNTH layer: OSC / FILTER / routing
             } else {
                 enc.function = encoderLocalFunction[menuSafe][i];
             }
@@ -2225,8 +2230,17 @@ void Controller::encoder_incValue(uint8_t encoderNum_) {
             break;
 
         case ENC_RHYTHM_BAR:
-            if ((!rhythm.barLock) && (rhythm.bar < kMaxBar))
+            if (keyboard.shiftKeyPress) {  // v2.11: ADD + BAR = LOOP (ADD's long-press LOCK is cancelled)
+                if (rhythmLockKeyFlag || rhythmUnlockKeyFlag) {
+                    rhythmLockKeyFlag = false;
+                    rhythmUnlockKeyFlag = false;
+                    stopLongKeyTimer();
+                    keyboard.longKeyCounter = 0;
+                }
+                if (loopBars + 1 < rhythm.bar) rhythm_setLoop(loopBars + 1);
+            } else if ((!rhythm.barLock) && (rhythm.bar < kMaxBar)) {
                 rhythm_setBar(rhythm.bar + 1);
+            }
             break;
 
         case ENC_RHYTHM_QUANTIZE:
@@ -2296,6 +2310,14 @@ void Controller::encoder_incValue(uint8_t encoderNum_) {
 
         case ENC_METRO_PREVIEW_LEVEL:
             if (previewLevel < kMaxPreviewLevel) metro_setPreviewLevel(previewLevel + 1);
+            break;
+
+        case ENC_METRO_SWING:
+            if (rhythm.swing < swing::kMax) rhythm_setSwing(rhythm.swing + 1);
+            break;
+
+        case ENC_METRO_SWINGGRID:
+            if (rhythm.swingGrid + 1 < swing::kGridCount) rhythm_setSwingGrid(rhythm.swingGrid + 1);
             break;
 
             // Filter 0 functions
@@ -2806,6 +2828,16 @@ void Controller::encoder_incValue(uint8_t encoderNum_) {
         case ENC_SYNTH_PITCH_ENV:
         case ENC_SYNTH_PITCH_DECAY:
         case ENC_SYNTH_FILT_ATTACK:
+        case ENC_DRUM_TUNE:
+        case ENC_DRUM_DECAY:
+        case ENC_DRUM_TONE:
+        case ENC_DRUM_SNAP:
+        case ENC_DRUM_A:
+        case ENC_DRUM_B:
+        case ENC_DRUM_C:
+        case ENC_DRUM_VARIANCE:
+        case ENC_DRUM_CHOKE:
+        case ENC_DRUM_ACCENT:
             synth_change(encoder[encoderNum_].function, true);
             break;
 
@@ -2908,8 +2940,17 @@ void Controller::encoder_decValue(uint8_t encoderNum_) {
             break;
 
         case ENC_RHYTHM_BAR:
-            if ((!rhythm.barLock) && (rhythm.bar > kMinBar))
+            if (keyboard.shiftKeyPress) {  // v2.11: ADD + BAR = LOOP
+                if (rhythmLockKeyFlag || rhythmUnlockKeyFlag) {
+                    rhythmLockKeyFlag = false;
+                    rhythmUnlockKeyFlag = false;
+                    stopLongKeyTimer();
+                    keyboard.longKeyCounter = 0;
+                }
+                if (loopBars > 0) rhythm_setLoop(loopBars - 1);
+            } else if ((!rhythm.barLock) && (rhythm.bar > kMinBar)) {
                 rhythm_setBar(rhythm.bar - 1);
+            }
             break;
 
         case ENC_RHYTHM_QUANTIZE:
@@ -2980,6 +3021,14 @@ void Controller::encoder_decValue(uint8_t encoderNum_) {
 
         case ENC_METRO_PREVIEW_LEVEL:
             if (previewLevel > kMinPreviewLevel) metro_setPreviewLevel(previewLevel - 1);
+            break;
+
+        case ENC_METRO_SWING:
+            if (rhythm.swing > swing::kMin) rhythm_setSwing(rhythm.swing - 1);
+            break;
+
+        case ENC_METRO_SWINGGRID:
+            if (rhythm.swingGrid > 0) rhythm_setSwingGrid(rhythm.swingGrid - 1);
             break;
 
             // Filter 0 functions
@@ -3460,6 +3509,16 @@ void Controller::encoder_decValue(uint8_t encoderNum_) {
         case ENC_SYNTH_PITCH_ENV:
         case ENC_SYNTH_PITCH_DECAY:
         case ENC_SYNTH_FILT_ATTACK:
+        case ENC_DRUM_TUNE:
+        case ENC_DRUM_DECAY:
+        case ENC_DRUM_TONE:
+        case ENC_DRUM_SNAP:
+        case ENC_DRUM_A:
+        case ENC_DRUM_B:
+        case ENC_DRUM_C:
+        case ENC_DRUM_VARIANCE:
+        case ENC_DRUM_CHOKE:
+        case ENC_DRUM_ACCENT:
             synth_change(encoder[encoderNum_].function, false);
             break;
 

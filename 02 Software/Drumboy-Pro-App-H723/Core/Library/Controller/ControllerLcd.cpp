@@ -707,6 +707,7 @@ void Controller::lcd_clearAlert() {
     // 2. CONTENT RESTORE
     // Redraw song lane that can be overlapped by alert box.
     lcd_drawSong(4, activeSongBank);
+    if (panelKind != 0) panel_forget();  // v2.11: the box was over the center panel: draw it again
 }
 
 /* Lcd Limit Alert Functions -------------------------------------------------*/
@@ -934,6 +935,7 @@ void Controller::lcd_clearSdAlert() {
     // 2. CONTENT RESTORE
     // Redraw song lane hidden by SD alert box.
     lcd_drawSong(4, activeSongBank);
+    if (panelKind != 0) panel_forget();  // v2.11: the box was over the center panel: draw it again
 }
 
 void Controller::lcd_drawInitSdAlert(SdResult result_) {
@@ -1660,9 +1662,12 @@ void Controller::lcd_drawLayerBox(uint8_t layerNum_) {
     (layerNum_ == selectedLayerNum) ? lcd.setForeColor(kLayerSelectedColor) : lcd.setForeColor(GRAY_75);
 
     // 2. BORDER DRAW
-    // Draw top and bottom horizontal border lines.
-    lcd.drawHLine(kLayerLineX, kLayerLineY[layerNum_][0], kLayerLineWidth);
-    lcd.drawHLine(kLayerLineX, kLayerLineY[layerNum_][1], kLayerLineWidth);
+    // Draw top and bottom horizontal border lines. v2.11: with the center panel open they stop at
+    // the layer names (x 300), except the outer lines (y 130 / 440) around the panel.
+    const uint16_t panelWidth = 300 - kLayerLineX;
+    const uint16_t top = kLayerLineY[layerNum_][0], bottom = kLayerLineY[layerNum_][1];
+    lcd.drawHLine(kLayerLineX, top, ((panelKind != 0) && (top != 130)) ? panelWidth : kLayerLineWidth);
+    lcd.drawHLine(kLayerLineX, bottom, ((panelKind != 0) && (bottom != 440)) ? panelWidth : kLayerLineWidth);
 }
 
 void Controller::lcd_drawLayerTab_NumData(uint8_t layerNum_) {
@@ -2003,6 +2008,13 @@ void Controller::lcd_restartPlay() {
     playX = 0;
 }
 
+void Controller::lcd_loopPlay() {
+    /// @brief v2.11 LOOP: the play line goes back to the loop start in the next colour.
+
+    lcd_invertPlayColor();
+    playX = playInterval / playXRatio;
+}
+
 void Controller::lcd_resetPlay() {
     /// @brief Resets playback bar visuals and playhead state to defaults.
 
@@ -2083,6 +2095,8 @@ void Controller::lcd_calculateSongX() {
 void Controller::lcd_drawMeasureBar() {
     /// @brief Draws measure/bar grid markers across all layer song lanes.
 
+    if (panelKind != 0) return;  // v2.11: the center panel covers the grid
+
     // 1. GRID SPACING PRE-CALC
     // Calculate bar and measure spacing in pixels.
     float barX = (float)kPlayWidth / rhythm.bar;                         // Bar width
@@ -2113,6 +2127,8 @@ void Controller::lcd_drawMeasureBar() {
 
 void Controller::lcd_drawBeat(uint8_t layerNum_, uint8_t bankNum_, uint8_t beatNum_, bool selected_) {
     /// @brief Draws one beat cell for a layer/bank with style-aware fill rendering.
+
+    if (panelKind != 0) return;  // v2.11: the center panel covers the grid
 
     // 1. ACTIVE BANK GUARD
     // Render only for currently active song bank.
@@ -2166,6 +2182,8 @@ void Controller::lcd_drawBeat(uint8_t layerNum_, uint8_t bankNum_, uint8_t beatN
 void Controller::lcd_clearBeat(uint8_t layerNum_, uint8_t bankNum_, uint8_t beatNum_) {
     /// @brief Clears rendered area of one beat cell for a layer/bank.
 
+    if (panelKind != 0) return;  // v2.11: the center panel covers the grid
+
     // 1. ACTIVE BANK GUARD
     // Clear only when request targets currently active bank.
     if (bankNum_ == activeSongBank) {
@@ -2190,6 +2208,8 @@ void Controller::lcd_clearBeat(uint8_t layerNum_, uint8_t bankNum_, uint8_t beat
 
 void Controller::lcd_drawSong(uint8_t layerNum_, uint8_t bankNum_) {
     /// @brief Redraws all active beats for one layer in selected bank.
+
+    if (panelKind != 0) return;  // v2.11: the center panel covers the grid
 
     // 1. ACTIVE BANK GUARD
     // Draw only for currently active bank.
@@ -2217,6 +2237,8 @@ void Controller::lcd_drawSong(uint8_t layerNum_, uint8_t bankNum_) {
 
 void Controller::lcd_clearSong(uint8_t layerNum_, uint8_t bankNum_) {
     /// @brief Clears complete song lane region for one layer.
+
+    if (panelKind != 0) return;  // v2.11: the center panel covers the grid
 
     // 1. ACTIVE BANK GUARD
     // Clear only when request belongs to active bank.

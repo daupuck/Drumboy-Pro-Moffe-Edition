@@ -23,6 +23,44 @@ rolled back to the factory firmware the same way.
 > SD card first** and keep the factory firmware for rolling back. Modifying the firmware may affect
 > your warranty with Randomwaves.
 
+## 📈 New in v2.11: live graphs, swing and new synth voices
+
+- **Live graphs** of your sound in the middle of the screen: filter and EQ curves, delay repeats,
+  compressor and drive curves, the reverb tail, LFO waves, mixer, rhythm, metronome and the SYNC
+  clocks, redrawn as you turn a knob (from the official Randomwaves firmware V1.10).
+- **DSP view and ABOUT:** in GLOBAL, hold ADD and press HOME for an overview of the whole sound
+  engine (all ten LFOs and the signal chain, each with a little live graph), again for ABOUT.
+- **SWING** (METRONOME menu, knobs 7 and 8): 50–75 % on a 1:4 … 1:32 grid; beats stay where you
+  put them and only play later, so you can change it any time. **LOOP** (hold ADD, turn BAR)
+  repeats the bars you are playing.
+- **Three new synth voices:** **PLUCK** (a plucked string: banjo, harp, koto, nylon, steel),
+  **RING** (ring modulation: bells, metal, robots) and **FOLD** (a wavefolder for west-coast
+  leads and basses), with 9 new presets. Plus a **24 dB** setting for both master filters.
+- **14 classic-synth presets**, a tribute to the legends: `MINI MOOSE` (Minimoog bass), `PROFIT 5`
+  (Prophet-5), `JOOPITER` (Jupiter-8), `BLADE RUNS` (CS-80), `HARP 2600` (ARP 2600), `OBI-WAN X`
+  (OB-X), `JUNE-O 106` (Juno-106), `MS. TWENTY` (MS-20), `DX7 UP` (DX7), `TB-3PO` (TB-303),
+  `FAIRYLIGHT` (Fairlight CMI), `PUTNEY PAL` (EMS VCS 3), `BUCHLA-LA` (Buchla 100) and `PPG WAVEY` (PPG Wave).
+- **18 deep bass presets** after classic bass synths, from `TAURUS MOO` and `SUB FATTY` to `SHY 101`
+  and `HOOVER UP`. 120 synth presets in all.
+- **Two new VISUALS:** **VOXEL CANYON** (a 90s voxel flight over endless mountains under an aurora
+  and a ringed planet) and **HYPERSPACE** (a warp starfield streaking past a wireframe planet).
+
+→ **[How to use it](MOFFE-EDITION.md#14-live-graphs-swing-and-new-voices-v211)**
+
+## 🥁 New in v2.10: DRUM SYNTH
+
+- **Ten synthesized drums** on any SYNTH layer: KICK, SNARE, TOM, CLAP, HAT, CYMBAL, RIM, COWBELL,
+  CONGA and ZAP. Pick them with WAVE (after FM): the OSC page becomes the **DRUM** page (TUNE,
+  DECAY, TONE, SNAP) and the MOD page the **SHAPE** page with each drum's own knobs (PUNCH, WIRES,
+  METAL, HANDS, BEND...).
+- **Alive and playable:** VARIANCE makes every hit a little different, CHOKE lets a closed hat cut
+  the open hat, ACCENT makes ghost notes softer and darker, and the NOTE page plays tom and conga
+  melodies. Filter, DRIVE and the layer LFO work on drums too. The page draws the actual hit.
+- **22 drum presets** (TSST, TSSSSHH, DOOF DOOF, MORE BELL...), random drums (hold ADD) and
+  variations (tap ADD). Saved in projects, drumkits and USER slots.
+
+→ **[How to use it](MOFFE-EDITION.md#13-drum-synth--synthesized-drums-v210)**
+
 ## 🧯 New in v2.09: no more random freezes
 
 - Fixes the bugs behind the device sometimes **freezing** (pads and buttons dead, or the whole
@@ -136,7 +174,7 @@ The biggest Moffe Edition update yet, big enough for a new major version. Highli
 
 | | Feature | In one sentence |
 |---|---|---|
-| 🎛️ | [**SYNTH layers**](MOFFE-EDITION.md#7-synth-layers--a-built-in-synth-voice-v200) | A built-in synth on any layer – subtractive or **FM** – with 79 presets, random sounds, envelopes, pitch envelope, LFO, filter types and PAD HOLD. Acid basslines without a single sample. |
+| 🎛️ | [**SYNTH layers**](MOFFE-EDITION.md#7-synth-layers--a-built-in-synth-voice-v200) | A built-in synth on any layer – subtractive or **FM** – with 120 presets, random sounds, envelopes, pitch envelope, LFO, filter types and PAD HOLD. Acid basslines without a single sample. |
 | 🌈 | [**VISUALS**](MOFFE-EDITION.md#8-visuals--full-screen-music-visuals-v200-all-new-line-up-in-v206) | 20 full-screen music visuals (retro media-player, feedback plasma, demo scene, cartoon mouth and eyes, robot DJ …) in 9 colour themes, with AUTO; keep playing while they run. |
 | 🎶 | [**Harmony layers**](MOFFE-EDITION.md#harmony-layers-v204) | One layer follows another a 3rd or 5th above – instant chords, always in key. |
 | 🔁 | [**Arpeggiator and MIDI keyboard**](MOFFE-EDITION.md#12-midi-keyboard-and-arpeggiator-v208) | Turn every note into a running arpeggio in key, and play the synth from a MIDI keyboard with velocity. |
@@ -159,7 +197,9 @@ the **[CHANGELOG](CHANGELOG.md)**, and each published version has its firmware f
 
 | Version | Highlights |
 |---|---|
-| **v2.09** (latest) | Freeze fixes: button/codec bus recovery, no endless waits, crashes and hangs restart the device and say so |
+| **v2.11** (latest) | Live graphs in the menus · GLOBAL DSP view and ABOUT · SYNC panel · SWING · LOOP · PLUCK, RING and FOLD voices (9 presets) · 14 classic-synth and 18 deep bass presets · 24 dB filter slope · 66 KB smaller firmware |
+| v2.10 | DRUM SYNTH: ten synthesized drums on SYNTH layers (DRUM + SHAPE pages, VARIANCE, CHOKE, ACCENT), 22 drum presets, random drums |
+| v2.09 | Freeze fixes: button/codec bus recovery, no endless waits, crashes and hangs restart the device and say so |
 | v2.08 | MIDI keyboard plays the melody layers (in key, velocity, held, recorded) · ARP page: arpeggiator · better MIDI in |
 | v2.07 | VISUALS batch 2: GEISS, MILK TUNNEL, ROBOT DJ, DISCO CROWD, PIANO ROLL, KEY WHEEL (20 styles) |
 | v2.06 | 16 VISUALS incl. CLASSIC, MOUTH, EYEBALLS, SPEAKER, DEMO SCENE, SUNSET DRIVE, SUPERSCOPE, STEP GRID · AUTO + INFO · WINAMP and C64 themes |

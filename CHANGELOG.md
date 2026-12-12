@@ -3,6 +3,144 @@
 Application firmware versions (`kVersionMajor.kVersionMinor` in the app's `Global.h`; the
 SD-card package is named after it). Rolling back = installing an older package.
 
+## v2.11
+
+Center panel graphs, GLOBAL DSP view and ABOUT, SYNC panel, SWING, LOOP, PLUCK / RING / FOLD, 24 dB filter,
+VOXEL CANYON and HYPERSPACE visuals, 32 new synth presets (120 in all). `kVersionMinor` 11.
+Released together with v2.09 and v2.10. Tested on a device except LOOP, the two new visuals and the new presets.
+
+- **`Core/Library/Panel/`**: the panel renderer and shared graphs of the official Randomwaves
+  firmware V1.10 (`common/panel`, MIT; credited in NOTICE), recoloured to Gold Rush (`kAccent` gold,
+  `kAccent2` orange). Column compositor: only changed pixels are written (`Lcd::drawColumn`, new).
+- **`ControllerPanel.cpp`**: `panel_service()` (main loop, every 40 ms) opens the panel over the
+  beat grid (x 305-939, y 131-439; layer names stay) in the FILTER 1/2, EQ, EFFECT 1/2, REVERB,
+  LFO, MIXER, RHYTHM and METRONOME menus, updates it when a value changed and gives the grid back
+  in the other menus. No setter knows about it. While it is open, the grid functions
+  (`lcd_drawBeat/clearBeat/drawSong/clearSong/drawMeasureBar`) draw nothing and the layer lines
+  stop at x 300. VISUALS and the centre alert box make it redraw.
+- **`panel_buildView()`** (in `ControllerLcdMenu.cpp`, which already holds the value tables:
+  Global.h tables are copied into every file that uses them) converts the v1.01 settings into
+  physical units. The LFO table (64 KB) is reached through `lfo_table()` in `ControllerLayer.cpp`
+  for the same reason. Rhythm has no swing or loop in this firmware (shown straight, whole song).
+- **GLOBAL DSP view** (`Panel/FlowGraph.*`, new): in GLOBAL, hold ADD and press HOME to swap the
+  songs for an overview of the whole sound engine (pressed again: ABOUT, then the songs; HOME alone
+  still starts VISUALS). Ten LFO boxes (wave, rate, on/off) and the signal chain FIL 1 / FIL 2 ->
+  EFF 1 / EFF 2 / REVERB -> EQ -> MIX, each box with a small live graph of its settings (filter
+  and EQ response, delay repeats, compressor curve, drive, reverb tail, master/limiter) and
+  greyed out while off. Layout after the V1.10 GLOBAL DSP view, rewritten as a hardware-free
+  renderer; only boxes whose settings changed are redrawn. `panel_buildView()` now shares its
+  filter / EQ / reverb / effect conversion with `panel_buildFlow()`. Flash +8 KB (874/896 KB),
+  RAM_D1 +0.4 KB.
+- **SWING** (`Global/Swing.h`, new; METRONOME menu knob 7 SWING 50-75 %, knob 8 SWING GRID
+  1:4 / 1:8 / 1:16 / 1:32, default 1:16): every second grid step plays later (66 % ~ triplet feel).
+  Beats stay stored straight; the sequencer plays each at its swung time (the mapping and the
+  "due within a few ticks" rule follow V1.10, so hits a tick apart are never lost), the play
+  pointer searches by play time, and live recording stores hits straight again, so changing SWING
+  later moves them too. Pairs start at every bar line. Saved in the project in unused bytes
+  784-786 (layer 3's asset entry tail, 'W' marker): older files and older firmware are unaffected.
+  The RHYTHM panel shows the swing. `Tests/test_swing.cpp`: monotonic, bar-safe, inverse, and a
+  simulated sequencer plays every beat once, in order, for every setting.
+- **PLUCK** (`Global/PluckVoice.h`, new): a plucked string (Karplus-Strong) as a SYNTH WAVE, on
+  the WAVE knob right after FM. The MOD page knobs become PICK (where the string is picked, 50 %
+  round .. 5 % thin), BRIGHT and SUSTAIN (0.15-12 s ring). The loop filter is the symmetric 3-tap
+  low-pass, exactly one sample of delay at any brightness, so the string is in tune (within 6 cents
+  up to 1.3 kHz). The pick burst is made sample by sample during the first period (two noise
+  generators, the second PICK samples behind, form the pick comb), so many layers picking on one
+  tick cost no extra CPU. SLIDE glides the ringing string without a new pick. Filter, DRIVE, AMP
+  and LFO work as usual; choosing PLUCK sets the AMP page to ring (status message). One delay line
+  per voice plus one for the graph in free SDRAM (`RAM_PLUCK_ADDRESS`, 11 x 8 KB). Wave number 16,
+  after the drums, so saved files keep their waves (older firmware plays it as a saw). OSC / MOD
+  pages draw the real string over its ring time. Five presets (BANJO BOB, HARP SEAL, KOTO KID,
+  NYLON NAP, STEEL TOE); random "pluck" sounds become strings now and then.
+  `Tests/test_pluck.cpp`: tuning, ring time, brightness, bounds, level, voice life, SLIDE, knob order.
+- **SYNC panel** in the IO menu (the V1.10 SyncGraph, now wired): SYNC IN / OUT and MIDI IN / OUT
+  lanes over one bar with their PPQN, the role (INTERNAL / MASTER / SLAVE), the tempo, and live
+  squares while a sync pulse or MIDI clock comes in.
+- **GLOBAL ABOUT**: held ADD + HOME in GLOBAL now steps songs -> DSP view -> ABOUT -> songs. ABOUT
+  shows firmware, base, processor, audio, SD card (cached space, no FAT scan), SYNC IN / OUT,
+  MIDI IN / OUT and CPU load / peak (values redraw when they change), plus credits.
+- **LOOP** (Rhythm menu, hold ADD and turn BAR): OFF, 1 .. BAR - 1 bars. Playback repeats the
+  block of that many bars around the play position (blocks start on a multiple of their length;
+  one past the song end moves back). The sequencer wraps at the block end, re-points every layer,
+  applies a waiting bank change there, and stops / resets there if one was armed beyond it. Song
+  mode waits while a loop is on. Shown in the BAR field ("8  L3-4", gold) and the RHYTHM panel.
+  Changing BAR or MEASURE ends it; not saved (a live tool). ADD's long-press LOCK is cancelled.
+- **RING and FOLD** synth waves (after FM on the WAVE knob, before PLUCK). RING: a sine
+  ring-modulated by a sine at RATIO x the note; DEPTH goes plain -> AM -> ring (bells, metal,
+  robots). FOLD: a sine through a smooth wavefolder (sin(pi/2 x)); FOLD drives it into more folds,
+  SYMMETRY (16 steps on the RATIO knob) tilts it, with a DC blocker. Both use the MOD page knobs
+  and the FM DECAY envelope (100 = HOLD) and follow velocity; the knobs are renamed for them, and
+  OSC / MOD pages draw their shape. Presets FOLD GOLD, MEGA FOLD, RING THING, TIN ROBOT. Wave
+  numbers 17 / 18 (older firmware: saw). Tests in `test_pluck.cpp`.
+- **FILTER SLOPE 24 dB** (FILTER 1 / 2 menus, after 06 / 12): a second biquad of the same type at
+  Q 0.707 after the first, so RESONANCE is not squared. Switching to 24 starts the second stage
+  from the first stage's state (no click). The panel and DSP view draw the real response.
+- **Flash -66 KB**: the tables in `Global.h` (and `Lfo.h`, `Metronome.h`) are now C++17 `inline`
+  variables. A namespace-scope `const` table has internal linkage, so every .cpp that used one had
+  its own copy (kNumberDataLibrary six times, sinTable four, ...). Same values, same code; the map
+  file now shows no duplicated table. Flash 818/896 KB (was 883).
+- **VISUALS: VOXEL CANYON and HYPERSPACE** (`Global/SpaceScenes.h`, new; host-tested and previewed
+  as PNG in `Tests/test_space.cpp`) replace CLASSIC and DEMO SCENE, the two styles with the edition
+  name in them (still 20 styles; SPEAKER's badge now reads DRUMBOY, the robot is DJ DRUMBOY, INFO
+  without a project name shows UNTITLED). VOXEL CANYON: a 90s voxel flight (front-to-back column
+  renderer with an occlusion line, bilinear height and light) over a tileable fractal map (5
+  octaves of value noise, histogram-remapped to 22 % sea, steep peaks), a new world each time;
+  space-age sky with a spectrum aurora, stars and a ringed planet turning with the heading. Hits
+  roll shock waves across the land, the bass lifts it, bars flash. Drawn in the GEISS / MILK
+  buffer (160 x 88, 6 x 6 blocks). HYPERSPACE: full-resolution vectors - warp streaks out from
+  behind a rotating wireframe planet with rings (back half hidden, ring behind the planet hidden),
+  photon rings per hit in the layer colour, a warp jump on every bar, WARP factor on the HUD. Drawn
+  incrementally; the test checks that erasing leaves a black screen and nothing is drawn off it.
+  Both use the shared pixel-buffer union (no new RAM; DTCM 113 KB with the old styles' state gone).
+  Flash 836/896 KB.
+- **32 new synth presets** in `Global/SynthPresets.h` (120 synth presets now), sorted in with the
+  others. 14 classic-synth tributes: BLADE RUNS (CS-80), BUCHLA-LA (Buchla 100, FOLD), DX7 UP (DX7
+  FM bass), FAIRYLIGHT (Fairlight orchestra hit), HARP 2600 (ARP 2600 ring lead), JOOPITER
+  (Jupiter-8), JUNE-O 106 (Juno-106), MINI MOOSE (Minimoog), MS. TWENTY (MS-20), OBI-WAN X
+  (OB-X/OB-Xa), PPG WAVEY (PPG Wave, FM 7:1), PROFIT 5 (Prophet-5), PUTNEY PAL (EMS VCS 3),
+  TB-3PO (TB-303). 18 deep basses after classic bass synths (TAURUS MOO, SUB FATTY, SHY 101,
+  HOOVER UP, ...). Covered by the preset checks in `test_synth_voice.cpp`.
+- RAM: column tables and compose buffers in DTCM (`PANEL_RAM`, ~9.5 KB; DTCM 114/128 KB).
+  Flash +30 KB (866/896 KB).
+- `Tests/test_panel.cpp`: every panel (and the DSP view) stays inside its area, an update equals a fresh draw, and
+  `./test_panel <folder>` writes PNG previews. `Tests/host/main.h` lets tests include the LCD fonts
+  (CI adds `-I"02 Software/Tests/host"`).
+
+## v2.10
+
+DRUM SYNTH: ten synthesized drum models on SYNTH layers. `kVersionMinor` 10; the package is
+`Drumboy_Pro_Fw_Moffe_02_10.bin`. Inspired by the drum engines of the official firmware V1.10
+(KICK, SNARE, TOM, HAT, CLAP), written from scratch for the Moffe synth voice and extended.
+
+- **`Global/DrumVoice.h`** (new, host-tested in `Tests/test_drum_voice.cpp`): KICK, SNARE, TOM,
+  CLAP, HAT, CYMBAL, RIM, COWBELL, CONGA, ZAP. Per hit: sine bodies with pitch sweep and TONE
+  waveshaping, noise through state-variable filters, six-square metal bank (classic hat/cymbal
+  ratios, SPREAD detunes them), clap bursts + room tail, a click transient (SNAP). Everything
+  knob-dependent is computed at the trigger; per sample a few oscillators, one-multiply
+  envelopes and at most two SVFs. Retrigger declick (old output fades over ~1 ms).
+- **Shared knobs for every model:** TUNE (+-24 semitones, 0.48 per step), DECAY, TONE, SNAP; three
+  model knobs A/B/C with the model's own names (PUNCH, WIRES, METAL...); VARIANCE (random
+  pitch/decay/tone/level per hit), CHOKE (groups 1-4, a hit fades the other drum layers of the
+  group in a few ms; done in `processAudioLayer()` when a voice starts) and ACCENT (a GHOST beat or
+  soft MIDI key is darker and less snappy).
+- **Synth integration** (`SynthVoice.h`): WAVE values `kDrumFirst..` after FM (`synth::isDrum`).
+  `render()` has a drum path that replaces the oscillators and the AMP envelope (the hit always
+  rings to its end; the gate only drives MIDI Note Off) but keeps the ladder filter + its
+  envelope, DRIVE and the layer LFO (PITCH scales the drum, LEVEL, CUTOFF). The beat's note tunes
+  the drum (ratio to C4), so the NOTE page, harmony and the arpeggiator work on drums.
+- **Pages:** with a drum WAVE the OSC page becomes **DRUM** (WAVE, TUNE, DECAY, TONE, SNAP, LEVEL)
+  and the MOD page **SHAPE** (A, B, C, VARIANCE, CHOKE, ACCENT) via `Controller::synthFunctionAt()`
+  and `kEncoderDrumFunction`. Both show one hit drawn by the real engine (`lcd_drawDrumGraph`, at a
+  reduced rate, ~20k samples). Entering the drums opens the filter (`drumNeutral`); changing the
+  model loads its A/B/C defaults. The AMP page says drums ignore it.
+- **22 drum presets** (alphabetical, after the synth presets); the PRESET knob steps through the
+  family of the current sound (drums or synth sounds, also USER slots). ADD hold on a drum page =
+  random drum of the same model (`randomDrum`), ADD tap = variation that keeps the model.
+- **Files:** drum values (10 bytes per sound, `synth::packDrum`) in a new "SYD1" block after ARP1
+  in the project's `.rwn`, after SYX1 in drumkits and in `SynthUser.rws`. Older firmware stops
+  before it (and plays a drum WAVE as SAW).
+- New encoder functions `ENC_DRUM_*` (0x9E-0xA7); `ENC_FNC_NONE` = 0xA8.
+
 ## v2.09
 
 Freeze fixes: the device could stop responding at random. `kVersionMinor` 9; the package is

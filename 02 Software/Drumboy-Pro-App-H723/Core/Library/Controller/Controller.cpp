@@ -216,6 +216,12 @@ void Controller::initialize() {
     effect[1].initialize();
     reverb.initialize();
 
+    // v2.11 PLUCK: every SYNTH voice gets its string delay line in SDRAM (garbage after power-up).
+    static_assert(kPluckBufferBytes == pluck::kBufferSize * sizeof(float), "pluck buffer size");
+    static_assert(kLayerLibrarySize < kPluckBufferCount, "one pluck buffer per layer plus the graph");
+    memset(reinterpret_cast<void*>(RAM_PLUCK_ADDRESS), 0, kPluckBufferCount * kPluckBufferBytes);
+    for (uint8_t i = 0; i < kLayerLibrarySize; i++) synthVoice[i].pluck.buf = reinterpret_cast<float*>(RAM_PLUCK_ADDRESS + (i * kPluckBufferBytes));
+
     // Reset specific filter parameters and set master Low-Pass Filters (LPF)
     filter_reset(0);
     filter_reset(1);
@@ -440,6 +446,9 @@ void Controller::update() {
             synthLfoCursorTick = HAL_GetTick();
             lcd_updateSynthLfoCursor();
         }
+
+        // v2.11: center panel graphs in the sound menus (opens, updates or closes it).
+        panel_service();
 
         // 3. OUTPUT & UI REFRESH
         // Refresh LED outputs and LCD frame content.

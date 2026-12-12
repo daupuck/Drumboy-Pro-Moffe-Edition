@@ -777,7 +777,11 @@ static void testPresetsAndRandom() {
     for (uint8_t i = 0; i < kFactoryPresetCount; i++) {
         const Preset& pr = kFactoryPresets[i];
         CHECK(std::strlen(pr.name) >= 3 && std::strlen(pr.name) <= 10, "preset %d name length: %s", i, pr.name);
-        if (i > 0) CHECK(std::strcmp(kFactoryPresets[i - 1].name, pr.name) < 0, "alphabetical: %s before %s", kFactoryPresets[i - 1].name, pr.name);
+        // Alphabetical within each family: the synth sounds, then the drums (v2.10).
+        if ((i > 0) && (isDrum(kFactoryPresets[i - 1].params.wave) == isDrum(pr.params.wave))) {
+            CHECK(std::strcmp(kFactoryPresets[i - 1].name, pr.name) < 0, "alphabetical: %s before %s", kFactoryPresets[i - 1].name, pr.name);
+        }
+        if (i > 0) CHECK(isDrum(pr.params.wave) || !isDrum(kFactoryPresets[i - 1].params.wave), "drums after the synth sounds: %s", pr.name);
         CHECK(findFactoryPreset(pr.params) == i, "preset %s is a sound of its own", pr.name);
         for (uint8_t j = 0; j < i; j++) CHECK(std::strcmp(pr.name, kFactoryPresets[j].name) != 0, "preset %d name unique", i);
         uint8_t a[kPackedSize], b[kPackedSize];

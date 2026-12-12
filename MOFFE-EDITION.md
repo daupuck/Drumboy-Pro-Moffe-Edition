@@ -5,7 +5,7 @@ Moffe Edition is **unofficial community firmware** for the Drumboy Pro, based on
 is not affiliated with or endorsed by Randomwaves. This page collects everything that is new
 compared with the factory firmware: what each feature does and how to use it on the device.
 
-- **Current version:** v2.09 — download from the
+- **Current version:** v2.11 — download from the
   [latest release](https://github.com/daupuck/Drumboy-Pro-Moffe-Edition/releases/latest);
   how to install: [README → Install](README.md#install)
 - **User manual:** published by Randomwaves at [randomwaves.io](https://www.randomwaves.io) (it
@@ -20,15 +20,38 @@ compared with the factory firmware: what each feature does and how to use it on 
 > the firmware may affect your warranty with Randomwaves. Report problems in this repository's
 > [Issues](../../issues), not to Randomwaves.
 
-> **Status (3 November 2026):** every version is built, unit-tested and verified by CI. Tested on
+> **Status (6 December 2026):** every version is built, unit-tested and verified by CI. Tested on
 > a Drumboy Pro by the maintainer: song mode (v1.07); the melody layers with notes, GLIDE and
 > TRANSPOSE, and the CPU meter (v1.09: CPU PEAK about 42 % with all 10 layers playing, two of them
 > TONE, and chorus, delay, reverb and both filters on); the pad keyboard and the melody generator
 > (v1.10); from v2.00, in its test builds: SYNTH layers, erasing on the EUCLID/NOTE pages, DETUNE,
 > SUB, NOISE, DRIVE, GLIDE, WAVE = SAMPLE and SLIDE; AUTOSAVE and resume (v2.01); names for
-> projects and drumkits (v2.02); song transpose (v2.03). **Not yet tested on a device:** the rest of v2.00 (presets,
-> random sounds, AMP and LFO pages, PAD HOLD, VISUALS, the new look), v2.04 (harmony layers), v2.05 (FM, pitch envelope, filter attack), v2.06 and v2.07 (the new visuals), v2.08 (MIDI keyboard, arpeggiator), v2.09 (freeze fixes). Each release says what has been tested on hardware;
+> projects and drumkits (v2.02); song transpose (v2.03); v2.09 to v2.11 (freeze fixes, drum synth, graphs, swing and the new voices) in December 2026, with no problems found. **Not yet tested on a device:** the rest of v2.00 (presets,
+> random sounds, AMP and LFO pages, PAD HOLD, VISUALS, the new look), v2.04 (harmony layers), v2.05 (FM, pitch envelope, filter attack), v2.06 and v2.07 (the new visuals), v2.08 (MIDI keyboard, arpeggiator), and LOOP, the VOXEL CANYON and HYPERSPACE visuals and the 32 classic-synth and deep bass presets (added to v2.11 after that test). Each release says what has been tested on hardware;
 > please report anything odd in [Issues](../../issues).
+
+## What's new in v2.11 – live graphs, swing and new voices
+
+| | New | What it means for you |
+|---|---|---|
+| 📈 | **[Live graphs](#live-graphs-in-the-menus)** | FILTER, EQ, EFFECT, REVERB, LFO, MIXER, RHYTHM, METRONOME and IO show what your settings do – a filter curve, the delay repeats, the reverb tail – right in the middle of the screen while you turn. |
+| 🗺️ | **[DSP view and ABOUT](#global-dsp-view-and-about)** | In GLOBAL, hold ADD and press HOME: the whole sound engine on one screen (ten LFOs, both filters, both effects, reverb, EQ, mixer), each with a live mini graph. Once more: ABOUT. |
+| 🔁 | **[LOOP](#loop)** | Hold ADD and turn BAR in the Rhythm menu: the bars you are playing repeat while you work on them. |
+| 🕺 | **[SWING](#swing)** | METRONOME menu knobs 7 and 8. Every second step comes later, 50–75 %, on a 1:4 to 1:32 grid. Change it any time: the beats stay where you put them. |
+| 🪕 | **[PLUCK, RING, FOLD](#new-synth-voices-pluck-ring-and-fold)** | Three new SYNTH voices on the WAVE knob after FM: a plucked string, ring modulation and a wavefolder, each with its own MOD page knobs and 9 new presets. |
+| 🎹 | **[Classic synths and deep basses](#classic-synth-presets)** | 32 new presets: 14 tributes to legendary synths (`MINI MOOSE` to `TB-3PO`) and 18 deep basses after classic bass synths. 120 synth presets in all. |
+| 🎚️ | **[24 dB filter](#filter-slope-24-db)** | FILTER 1 and 2 have a steeper SLOPE for big sweeps and dark basses. |
+| 🪐 | **[VOXEL CANYON, HYPERSPACE](#new-visuals-voxel-canyon-and-hyperspace)** | Two new VISUALS: a 90s voxel flight over endless mountains under an aurora and a ringed planet, and a warp starfield streaking past a wireframe planet. |
+
+## What's new in v2.10 – DRUM SYNTH
+
+| | New | What it means for you |
+|---|---|---|
+| 🥁 | **[Ten synthesized drums](#13-drum-synth--synthesized-drums-v210)** | KICK, SNARE, TOM, CLAP, HAT, CYMBAL, RIM, COWBELL, CONGA and ZAP on any SYNTH layer: no samples needed, every knob shapes the sound. Choose them with WAVE (after FM). |
+| 🎛️ | **[DRUM and SHAPE pages](#13-drum-synth--synthesized-drums-v210)** | TUNE, DECAY, TONE and SNAP for every drum, plus three knobs of its own (a kick has PUNCH, SWEEP TIME and DIRT; a clap SPREAD, HANDS and ROOM). The page draws the actual hit as you turn. |
+| ✨ | **[VARIANCE, CHOKE, ACCENT](#13-drum-synth--synthesized-drums-v210)** | Every hit a little different (no machine-gun hats), a closed hat that cuts the open hat, ghost notes that are softer *and* darker. |
+| 🎵 | **[Drums play notes](#13-drum-synth--synthesized-drums-v210)** | The NOTE page, harmony and the arpeggiator work on drum layers: tom fills, conga melodies, cowbell riffs. Filter, DRIVE and the LFO work too. |
+| 🎲 | **[22 drum presets, random drums](#13-drum-synth--synthesized-drums-v210)** | From BOOM BAP to TSSSSHH. Hold ADD for a random drum of the same kind, tap ADD for a variation. Saved in projects, drumkits and USER slots. |
 
 ## What's new in v2.09 – no more random freezes
 
@@ -580,7 +603,7 @@ at the top shows the style, the theme, `[AUTO]` and the keys for a few seconds a
 
 | Style | What you see |
 |---|---|
-| **1 CLASSIC** | A tribute to the 1998 media-player look: a bevelled grey window with a ribbed `MOFFE AMP` title bar, an LCD with the play time, a scrolling marquee (project, tempo, bank), L/R level bars and an oscilloscope, a big 32-bar spectrum analyser with falling peak dots, a position bar, transport buttons, SHUFFLE (= AUTO) and REPEAT (= song loop) lights and a volume slider. Try it with the WINAMP theme. (v2.06) |
+| **1 VOXEL CANYON** | A 90s voxel flight over an endless landscape of seas, hills and snowy peaks – a new world every time. Above it a space-age sky: an aurora that is your spectrum, stars and a ringed planet that turn as you bank. The flight speeds up with the music, every hit sends a shock wave rolling across the land, the bass lifts the mountains and every bar flashes. (v2.11; replaces CLASSIC) |
 | **2 SHOWTIME** | Everything at once: ten layer lights that flash on every hit, VU columns at both edges, a spectrum skyline with falling caps, an oscilloscope across the horizon and a neon floor rolling towards you on the beat. |
 | **3 SUPERSCOPE** | The waveform as a glowing 3D ribbon that slowly tumbles; every bar it takes a new shape – ring, spiral, figure eight, wave carpet – and the bass pumps its size. (v2.06) |
 | **4 GEISS** | A feedback plasma in the spirit of the classic visualiser plug-ins: each frame the last picture is zoomed, turned, blurred and faded, and the waveform, the hits and a ring on every bar are painted into it – everything smears into flowing, colour-cycling trails. Chunky 6 x 6 pixels, full screen. (v2.07) |
@@ -590,7 +613,7 @@ at the top shows the style, the theme, `[AUTO]` and the keys for a few seconds a
 | **8 SPEAKER** | A big woofer pumping on the kick (the cone rings and dust cap push out), glitter flying off on accents, the tweeter fizzing with the highs and the bass port puffing rings. (v2.06) |
 | **9 ROBOT DJ** | A pixel robot behind two turntables and a mixer: it nods on the beat, its chest light thumps with the bass, the mixer meters dance, it scratches on big hits, throws its arms up on a loud bar and fires laser eyes on accents. (v2.07) |
 | **10 DISCO CROWD** | A mirror ball throwing sparkles, eight pixel dancers (one per layer) jumping on their hits and waving with the hi-hats, a stage-diver surfing over them every four bars, and the light-up floor flashing under their feet. (v2.07; replaces DISCO) |
-| **11 DEMO SCENE** | A home-computer demo: copper bars rolling through the middle (wider with the bass), a sine-wave text scroller with your project and tempo, a parallax starfield and a chrome MOFFE logo bouncing on the beat. (v2.06) |
+| **11 HYPERSPACE** | Warp speed: stars streak out from behind a slowly turning wireframe planet with rings. The streaks stretch with the bass, every bar is a warp jump (long white streaks), every hit fires a photon ring in its layer's colour through the ring plane, the planet swells with the bass and the HUD shows the WARP factor. (v2.11; replaces DEMO SCENE) |
 | **12 SUNSET DRIVE** | An 80s neon sunset: violet-to-orange sky with twinkling stars, a striped sun that breathes with the bass while its stripes slide down, mountain silhouettes, palm trees and a neon grid road rolling towards you on the beat. (v2.06) |
 | **13 STEP GRID** | Your pattern itself: ten rows (layers) of steps across the bank, a play head sweeping along and every step lighting up as it plays (muted layers dimmed). (v2.06) |
 | **14 PIANO ROLL** | Every note of the bank's melody layers (TONE / SYNTH) at its pitch and length across the loop in its layer's colour, harmony layers as outlined notes beside their leader. Notes light up as the play head passes; a song TRANSPOSE moves them all and shows the step. (v2.07) |
@@ -603,8 +626,9 @@ at the top shows the style, the theme, `[AUTO]` and the keys for a few seconds a
 
 v2.06/v2.07 retired PHASE (now SUPERSCOPE), SPECTRUM (now CLASSIC), METERS (now MOUTH), RAIN and
 FIREWORKS (now DEMO SCENE and SUNSET DRIVE), TUNNEL (now MILK TUNNEL) and DISCO (now DISCO CROWD).
+v2.11 replaced CLASSIC and DEMO SCENE with VOXEL CANYON and HYPERSPACE.
 
-- The visuals follow the sequencer while it plays (floor, road, orbit, tunnel, logo bounce and beat
+- The visuals follow the sequencer while it plays (floor, road, orbit, tunnel, warp jumps and beat
   ticks lock to the tempo) and the TEMPO setting when it is stopped.
 - An alert (e.g. a save question) switches VISUALS off so you can answer it.
 - The style, theme, AUTO and INFO are kept until power-off.
@@ -809,6 +833,204 @@ It works with the transport stopped too: hold a key and play.
   SYNTH layer.
 - No sound at all? Check **MASTER MUTE** in the Mixer menu (select it and hold ADD to unmute).
 
+## 13. DRUM SYNTH – synthesized drums (v2.10)
+
+A SYNTH layer can be a **synthesized drum** instead of a melodic synth: no sample needed, and every
+part of the sound is a knob. There are ten models, and each one plays like its real counterpart
+(with a classic drum machine flavour).
+
+| Model | What it is | Its own knobs (SHAPE page) |
+|---|---|---|
+| **KICK** | Bass drum: a sine that drops in pitch | **PUNCH** how far the pitch drops (the "thump") · **SWEEP TIME** how fast · **DIRT** distortion |
+| **SNARE** | Drum tone + snare wires | **BODY** the drum tone · **WIRES** the rattle (louder and longer) · **RING** a second, out-of-tune tone |
+| **TOM** | Tom with pitch drop | **SWEEP** pitch drop (up to an octave: disco toms) · **SWEEP TIME** · **SKIN** skin noise |
+| **CLAP** | Hand clap: several quick hands, then the room | **SPREAD** time between the hands · **HANDS** 2 to 6 · **ROOM** the tail |
+| **HAT** | Hi-hat: six metal tones + noise | **METAL** metal vs noise · **RING** resonance · **SPREAD** detunes the metal (cheaper/dirtier) |
+| **CYMBAL** | Crash / ride | **METAL** · **BELL** a ride-bell ping · **SPREAD** |
+| **RIM** | Rim shot / clave / woodblock | **WOOD** a low knock · **RATTLE** noise · **DIRT** |
+| **COWBELL** | Two-tone analog cowbell | **CLANK** the loud start · **RING** resonance · **INTERVAL** between the two tones |
+| **CONGA** | Conga / bongo | **BEND** pitch dip or rise at the start · **SLAP** the hand slap · **OVERTONE** second membrane tone |
+| **ZAP** | Laser / sci-fi blip | **DEPTH** how far the pitch falls · **SPEED** · **GROWL** feedback FM |
+
+### Make a drum
+1. Select a layer and set **MODE** to **SYNTH** on the NOTE page (Layer Song), as for any synth.
+2. In the Layer Instrument menu go to the **OSC** page and turn **WAVE** (knob 1) past FM: KICK,
+   SNARE, TOM ... ZAP. The page turns into the **DRUM** page and the filter opens fully.
+3. Or go to the **SOUND** page: with a drum chosen, the PRESET knob steps through the **22 drum
+   presets** (a synth sound steps through the synth presets).
+
+### DRUM page (instead of OSC)
+| Knob | Name | What it does |
+|---|---|---|
+| 1 | **WAVE** | The model. Turning back below KICK makes it a synth again. A new model starts its SHAPE knobs from that model's defaults. |
+| 2 | **TUNE** | Pitch around the drum's natural tuning, ±24 semitones (shown in semitones). |
+| 5 | **DECAY** | How long it rings: from a tight closed hat to an open one, from a short kick to a long 808-style boom. |
+| 6 | **TONE** | Brightness: more harmonics on kicks and toms, brighter wires on a snare, a higher, sharper hat. |
+| 7 | **SNAP** | The click / crack at the very start. |
+| 8 | **LEVEL** | The layer level, as on the OSC page. |
+
+The display draws **one hit** of the drum, computed by the real sound engine, with its length in
+ms, so you can see what PUNCH, DECAY or HANDS do while you turn.
+
+### SHAPE page (instead of MOD)
+| Knob | Name | What it does |
+|---|---|---|
+| 1, 2, 5 | **A, B, C** | The model's own knobs (see the table above); their names change with the model. |
+| 6 | **VARIANCE** | Every hit slightly different in pitch, length, tone and level. 10–30 brings hats and snares to life; OFF is machine-exact. |
+| 7 | **CHOKE** | OFF or GROUP 1–4. A hit cuts every other drum layer of the same group (it fades in a few ms). Classic use: closed hat and open hat both in GROUP 1. |
+| 8 | **ACCENT** | How much softer hits are also darker and less snappy: a GHOST beat (velocity in Layer Song) or a gently played MIDI key. 0 = only quieter. |
+
+### The other pages
+- **FILTER:** works on drums too (a snare through a resonant band-pass, a kick through LP with
+  ENV AMT for a closing "dooo"). **DRIVE** distorts the drum.
+- **AMP:** not used by drums (they have their own envelopes; the length is DECAY). The page says so.
+- **LFO:** CUTOFF and LEVEL as usual; **PITCH** detunes the drum (wobbly toms, sirens).
+- **ADD** (hold) on the DRUM or SHAPE page: a **random drum** of the same model. **ADD** tap: a
+  variation. **CLEAR**: undo, as on the other synth pages.
+
+### Drums play notes
+The beat's note tunes the drum: on the **NOTE** page (Layer Song) the pads play the drum in the
+layer's scale, and melodies, harmony layers and the **ARP** page work as for a melodic synth –
+tom fills, conga patterns, cowbell riffs, a zapping arpeggio. With no notes set, the drum plays at
+its TUNE.
+
+### Saved
+The drum settings are saved with the project, in drumkits and in USER slots. Firmware older than
+v2.10 doesn't know the drums and plays such a layer as a plain SAW synth.
+
+## 14. Live graphs, swing and new voices (v2.11)
+
+### Live graphs in the menus
+When you open **FILTER 1/2, EQ, EFFECT 1/2, REVERB, LFO, MIXER, RHYTHM, METRONOME** or **IO**, the
+beat grid in the middle of the screen turns into a graph of that menu, in physical units (Hz, dB,
+ms). It follows every knob at once and only redraws what changed. The layer names stay on the
+left; the beats come back as soon as you go to another menu. The graphs come from the official
+Randomwaves firmware V1.10 (MIT license), recoloured gold and orange.
+
+| Menu | What you see |
+|---|---|
+| FILTER 1 / 2 | The filter curve over 20 Hz – 20 kHz with the type, slope and mix |
+| EQ | The six bands and their sum |
+| EFFECT 1 / 2 | Delay repeats, chorus / flanger / phaser movement, compressor or expander curve, drive and bitcrusher shapes |
+| REVERB | The tail over 3 seconds with its RT60 |
+| LFO | The selected LFO over two bars |
+| MIXER | Master, limiter ceiling, outputs and pan |
+| RHYTHM | The bar grid with QUANTIZE and SWING |
+| METRONOME | The clicks of a bar |
+| IO | SYNC IN / OUT and MIDI IN / OUT clocks over a bar, MASTER / SLAVE, tempo; a square lights while a clock comes in |
+
+### GLOBAL: DSP view and ABOUT
+In **GLOBAL**, hold **ADD** and press **HOME**. Each press steps on:
+
+1. **DSP view** – the whole sound engine: the ten LFOs on the left (wave, rate, on/off), then
+   FIL 1 / FIL 2 → EFF 1 / EFF 2 / REVERB → EQ → MIX, each box with its setting and a small live
+   graph. Units that are off are greyed out.
+2. **ABOUT** – firmware version, processor, audio chip, SD card use, the SYNC and MIDI setup and
+   the CPU load.
+3. Back to the songs.
+
+HOME alone still starts VISUALS.
+
+### SWING
+**METRONOME menu, knob 7 SWING** (50–75 %) and **knob 8 SWING GRID** (1:4, 1:8, **1:16**, 1:32).
+
+- 50 % is straight; about 58 % is a light shuffle, 66 % a triplet feel, 75 % dotted.
+- Every second step of the grid plays later. The beats are **stored straight** and only play
+  swung, so you can change SWING at any time and everything follows – also what you recorded
+  live with swing on (it is stored straight again).
+- The swing restarts at every bar line. It is saved with the project; projects from older
+  versions load straight.
+
+### LOOP
+In the **Rhythm menu**, hold **ADD** and turn **BAR** (knob 3): **OFF**, then 1, 2, 3 … bars (up
+to one less than the song).
+
+- Playback repeats the block of that many bars **where it is playing now**: a 2-bar loop is bars
+  1–2, 3–4, 5–6 …, so turn it on when you reach the part you want to work on. Stopped, it starts
+  at bar 1.
+- The BAR field shows the loop in gold, e.g. `8  L3-4`; the RHYTHM graph marks it.
+- A part change (bank) waits for the end of the loop, as it waits for the song end. STOP and RESET
+  in SONG mode happen at the end of the loop. **Song mode** waits while a loop is on.
+- Changing BAR or MEASURE ends the loop. It is not saved with the project.
+
+### New synth voices: PLUCK, RING and FOLD
+Turn **WAVE** (OSC page, knob 1) past FM: **RING**, **FOLD**, **PLUCK**, then the drums. Each one
+uses the three FM knobs of the **MOD** page, renamed for it, and the OSC and MOD pages draw it.
+
+| Voice | MOD knob 1 | MOD knob 2 | MOD knob 5 | Sounds like |
+|---|---|---|---|---|
+| **RING** | **RATIO** of the modulator to the note | **DEPTH**: plain → AM → ring modulation | **DECAY** of the depth (100 = hold) | bells, metal, robot voices |
+| **FOLD** | **SYMMETRY** (tilts the folds) | **FOLD**: how far the sine is driven into the folds | **DECAY** of the folding (100 = hold) | west-coast leads, growling basses |
+| **PLUCK** | **PICK**: where the string is picked (50 % round … 5 % thin) | **BRIGHT**: nylon … steel | **SUSTAIN**: how long it rings (0.15 – 12 s) | banjo, harp, koto, guitar |
+
+- **PLUCK** is a real plucked-string model: every note picks the string, and **SLIDE** glides the
+  ringing string to the next note without picking it again. Choosing PLUCK sets the AMP page so
+  the string can ring out (the display says so).
+- Filter, DRIVE, the AMP page and the LFO work as for the other voices. Softer notes (GHOST,
+  gentle MIDI keys) are duller.
+- **New presets:** BANJO BOB, HARP SEAL, KOTO KID, NYLON NAP, STEEL TOE (PLUCK), RING THING,
+  TIN ROBOT (RING), FOLD GOLD, MEGA FOLD (FOLD). Random sounds sometimes become strings.
+- Saved like any synth sound. Older firmware plays these voices as a SAW.
+
+### Filter SLOPE 24 dB
+FILTER 1 and 2, knob 3 **SLOPE**: 06, 12 and now **24** dB per octave. The steeper slope cuts
+harder above (or below) the cutoff; RESONANCE stays as musical as at 12 dB.
+
+### Classic synth presets
+32 new SYNTH presets (SOUND page, PRESET knob, in alphabetical order with the others), 120 in
+all. Fourteen are tributes to legendary synthesizers; the names are a wink, not the real thing:
+
+| Preset | Tribute to | Sound |
+|---|---|---|
+| `BLADE RUNS` | Yamaha CS-80 | Vangelis brass that swells in slowly and sings with vibrato |
+| `BUCHLA-LA` | Buchla 100 | West-coast folded "bongo" pluck |
+| `DX7 UP` | Yamaha DX7 | Punchy 80s FM bass |
+| `FAIRYLIGHT` | Fairlight CMI | The 80s orchestra hit |
+| `HARP 2600` | ARP 2600 | Ring-modulated lead, straight from the patch cords |
+| `JOOPITER` | Roland Jupiter-8 | Lush, wide, detuned poly pad |
+| `JUNE-O 106` | Roland Juno-106 | Chorused square pad |
+| `MINI MOOSE` | Minimoog Model D | Fat ladder-filter bass with sub |
+| `MS. TWENTY` | Korg MS-20 | Screaming, overdriven resonant filter |
+| `OBI-WAN X` | Oberheim OB-X / OB-Xa | Big brass stab (think 80s rock anthems) |
+| `PPG WAVEY` | PPG Wave | Glassy digital wavetable sweep |
+| `PROFIT 5` | Sequential Prophet-5 | Sweeping poly brass |
+| `PUTNEY PAL` | EMS VCS 3 "The Putney" | Random-filter sci-fi bleeps |
+| `TB-3PO` | Roland TB-303 | Deep, squelchy acid bass (play it on the NOTE page with SLIDE) |
+
+And 18 **deep basses** after classic bass synths:
+
+| Preset | Tribute to | Sound |
+|---|---|---|
+| `BASS STAYS` | Novation Bass Station | Rubbery punch |
+| `BON VOYAGE` | Moog Voyager | Deep and warm |
+| `CS-FIFTEEN` | Yamaha CS-15 | Slowly breathing filter bass |
+| `GRANDMA MO` | Moog Grandmother | Warm, bouncy |
+| `HOOVER UP` | Roland Alpha Juno | The rave "hoover" |
+| `MINIBRUTUS` | Arturia MiniBrute | Brutal overdriven saw |
+| `MO-FOE` | DSI Mopho | Sub-heavy with grit |
+| `MONOPOOLY` | Korg Mono/Poly | Four detuned oscillators |
+| `OB-SIX PAK` | Oberheim OB-6 | Growling poly bass |
+| `PRO-WON` | Sequential Pro-One | Tight, plucky |
+| `PRODIGEE` | Moog Prodigy | Two detuned oscillators |
+| `SEMI-GOOD` | Oberheim SEM | Round 12 dB bass |
+| `SH-2 SHH` | Roland SH-2 | Clean sine sub |
+| `SHY 101` | Roland SH-101 | Snappy square with sub |
+| `SUB FATTY` | Moog Sub Phatty | Gritty, driven sub |
+| `TAURUS MOO` | Moog Taurus | Huge rumbling bass pedals |
+| `VOLCA-NO` | Korg volca bass | Resonant wobble |
+| `WASP NEST` | EDP Wasp | Buzzing, nasal |
+
+### New visuals: VOXEL CANYON and HYPERSPACE
+Two new [VISUALS](#8-visuals--full-screen-music-visuals-v200-all-new-line-up-in-v206) styles
+(HOME on the home screen, then LEFT / RIGHT); they take the places of CLASSIC and DEMO SCENE.
+- **VOXEL CANYON** (style 1): fly low over an endless landscape in chunky 90s pixels – seas,
+  hills and snowy peaks, a new world each time you pick it. The aurora in the sky is your
+  spectrum; a ringed planet and the stars turn as you bank. Hits roll shock waves across the land,
+  the bass lifts the mountains, every bar flashes. Try the OCEAN or SYNTHWAVE colours.
+- **HYPERSPACE** (style 11): stars streak past a turning wireframe planet with rings. Every bar
+  is a warp jump, every hit fires a photon ring in its layer's colour, and the HUD shows the WARP
+  factor (tempo and energy).
+
 ---
 
 ## Improvements and fixes
@@ -859,6 +1081,9 @@ It works with the transport stopped too: hold a key and play.
 | **v2.01** | **AUTOSAVE** (File menu, knob 5) and **RESUME LAST SESSION?** at power-on; **crash-safe saving** for projects and drumkits; the File menu starts at the current project's slot. |
 | **v2.02** | **Names** for projects and drumkits: shown in LOAD / SAVE / CLEAR, edited with knobs 6–7, or rolled at random with knob 8. |
 | **v2.03** | Song mode **TRANSPOSE** per chain step (ADD + knob 7 in the Rhythm menu): melody layers move along their scale, drums stay. |
+| **v2.11** | **Live graphs** in the FILTER, EQ, EFFECT, REVERB, LFO, MIXER, RHYTHM, METRONOME and IO menus; GLOBAL **DSP view** and **ABOUT** (hold ADD + HOME); **SWING** (METRONOME knobs 7–8); **LOOP** (ADD + BAR); **PLUCK**, **RING** and **FOLD** synth voices with 9 presets; 14 **classic-synth** and 18 **deep bass** presets (120 synth presets); FILTER **SLOPE 24 dB**; the firmware is 66 KB smaller. |
+| **v2.10** | **DRUM SYNTH**: ten synthesized drums on SYNTH layers (KICK, SNARE, TOM, CLAP, HAT, CYMBAL, RIM, COWBELL, CONGA, ZAP), DRUM + SHAPE pages, VARIANCE, CHOKE, ACCENT, drums play notes, 22 drum presets, random drums and variations. |
+| **v2.09** | **Freeze fixes**: the button / audio-chip bus recovers, no endless waits, crashes and hangs restart the device and show a code. |
 | **v2.08** | **MIDI keyboard** plays the selected TONE / SYNTH layer (in key, velocity, held, recorded); **ARP page** in Layer Song: arpeggiator with 5 modes, 5 rates, 1–3 octaves, 5 chords, GATE; MIDI in understands running status and velocity-0 note offs. |
 | **v2.07** | **VISUALS** batch 2: GEISS (feedback plasma), MILK TUNNEL, ROBOT DJ, DISCO CROWD, PIANO ROLL, KEY WHEEL – 20 styles. |
 | **v2.06** | **VISUALS** line-up: CLASSIC, SUPERSCOPE, MOUTH, EYEBALLS, SPEAKER, DEMO SCENE, SUNSET DRIVE, STEP GRID (16 styles); themes WINAMP and C64 (9); AUTO (ADD) and INFO (CLEAR). |

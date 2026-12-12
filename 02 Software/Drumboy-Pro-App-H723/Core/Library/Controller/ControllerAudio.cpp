@@ -583,6 +583,16 @@ void Controller::processAudioLayer() {
                 synthPendingFlag[i] = false;
                 synth::start(voice, synthPending[i]);
                 io.midi.txTriggerNoteOn[i] = true;
+                // v2.10 CHOKE: a drum hit silences the other drum layers of its group (closed hat
+                // cuts the open hat). They die away in a few ms, so it never clicks.
+                const synth::Params& sp = layerLibrary[i].synth;
+                if (synth::isDrum(sp.wave) && (sp.drum.choke > 0)) {
+                    for (uint8_t j = 0; j < kLayerLibrarySize; j++) {
+                        if ((j == i) || (layerLibrary[j].toneMode != tone::kModeSynth)) continue;
+                        const synth::Params& other = layerLibrary[j].synth;
+                        if (synth::isDrum(other.wave) && (other.drum.choke == sp.drum.choke) && synthVoice[j].active) synthVoice[j].drum.choked = true;
+                    }
+                }
             }
             if (synthReleasePending[i]) {
                 // PAD HOLD: the pad was released, so the held note goes into its RELEASE now.
@@ -1315,9 +1325,16 @@ float Controller::processAudioFilterHelper(uint8_t filterNum_, float audio_) {
 
         float finalFilterOut;
 
-        // Determine filter slope (0 = 6dB, 1 = 12dB)
+        // Determine filter slope (0 = 6dB, 1 = 12dB, 2 = 24dB: a second stage, v2.11)
         if (filter_.slope == 0) {
             finalFilterOut = (filteredSample * 0.5f) + (input * 0.5f);
+        } else if (filter_.slope == 2) {
+            const float s2 = (filter_.c0 * filteredSample) + (filter_.c1 * filter_.u1) + (filter_.c2 * filter_.u2) - (filter_.d1 * filter_.v1) - (filter_.d2 * filter_.v2) + FILTER_ANTI_DENORMAL;
+            filter_.u2 = filter_.u1;
+            filter_.u1 = filteredSample;
+            filter_.v2 = filter_.v1;
+            filter_.v1 = s2;
+            finalFilterOut = s2;
         } else {
             finalFilterOut = filteredSample;
         }

@@ -1,7 +1,7 @@
 // VISUALS mode (v1.14): full-screen music visuals.
 // Part of class Controller (declared in Controller.h).
 //
-// HOME (CENTER) on the home screen turns it on. LEFT / RIGHT pick one of 16 styles, UP / DOWN one
+// HOME (CENTER) on the home screen turns it on. LEFT / RIGHT pick one of 20 styles, UP / DOWN one
 // of 9 colour themes, ADD toggles AUTO, CLEAR the INFO overlay (v2.06), HOME turns it off again;
 // any key on the menu panel leaves and opens its menu. Pads, transport, MUTE/FILL/STYLE and the
 // home-screen knobs keep working.
@@ -18,6 +18,7 @@
 #pragma GCC diagnostic ignored "-Wunused-function"
 #pragma GCC diagnostic ignored "-Wunused-variable"
 #include "Controller.h"
+#include "SpaceScenes.h"
 #pragma GCC diagnostic pop
 
 // What the audio ISR captures (DTCM: CPU-only RAM, unused before; RAM_D1 is nearly full).
@@ -32,12 +33,13 @@ constexpr uint32_t kFrameMs = 33;       // ~30 frames per second
 constexpr uint32_t kHintMs = 3500;
 
 // v2.06/v2.07: media-player classics, crazy characters, retro demo styles and music views.
+// v2.11: VOXEL CANYON and HYPERSPACE (SpaceScenes.h) replace CLASSIC and DEMO SCENE.
 enum Scene : uint8_t {
-    SC_CLASSIC = 0, SC_SHOWTIME, SC_SUPERSCOPE, SC_GEISS, SC_MILK, SC_MOUTH, SC_EYEBALLS, SC_SPEAKER, SC_ROBOT, SC_CROWD,
-    SC_DEMO, SC_SUNSET, SC_STEPGRID, SC_PIANO, SC_KEYWHEEL, SC_SPECTRO, SC_KALEIDO, SC_ORBIT, SC_RIDGES, SC_LIFE, kSceneCount
+    SC_VOXEL = 0, SC_SHOWTIME, SC_SUPERSCOPE, SC_GEISS, SC_MILK, SC_MOUTH, SC_EYEBALLS, SC_SPEAKER, SC_ROBOT, SC_CROWD,
+    SC_HYPER, SC_SUNSET, SC_STEPGRID, SC_PIANO, SC_KEYWHEEL, SC_SPECTRO, SC_KALEIDO, SC_ORBIT, SC_RIDGES, SC_LIFE, kSceneCount
 };
-const char* const kSceneNames[kSceneCount] = {"CLASSIC", "SHOWTIME", "SUPERSCOPE", "GEISS", "MILK TUNNEL", "MOUTH", "EYEBALLS", "SPEAKER",
-                                              "ROBOT DJ", "DISCO CROWD", "DEMO SCENE", "SUNSET DRIVE", "STEP GRID", "PIANO ROLL", "KEY WHEEL",
+const char* const kSceneNames[kSceneCount] = {"VOXEL CANYON", "SHOWTIME", "SUPERSCOPE", "GEISS", "MILK TUNNEL", "MOUTH", "EYEBALLS", "SPEAKER",
+                                              "ROBOT DJ", "DISCO CROWD", "HYPERSPACE", "SUNSET DRIVE", "STEP GRID", "PIANO ROLL", "KEY WHEEL",
                                               "SPECTRO", "KALEIDO", "ORBIT", "RIDGES", "LIFE"};
 // GEISS and MILK TUNNEL draw a 160 x 88 buffer as 6 x 6 blocks under the hint band.
 constexpr int kPixW = 160, kPixH = 88, kPixScale = 6, kPixY = 12;
@@ -46,7 +48,6 @@ constexpr uint8_t kThemeCount = 9;
 const char* const kThemeNames[kThemeCount] = {"GOLD RUSH", "SYNTHWAVE", "ACID", "OCEAN", "FIRE", "ICE", "RAINBOW", "WINAMP", "C64"};
 const uint8_t kThemeBase[kThemeCount] = {20, 213, 60, 110, 0, 140, 0, 85, 150};   // GOLD RUSH: orange to gold
 const int16_t kThemeSpread[kThemeCount] = {26, 100, 50, 70, 45, 50, 255, -85, 60};  // WINAMP: green -> yellow -> red
-constexpr uint8_t kThemeWinamp = 7;
 
 constexpr uint32_t kAutoBars = 16;        // AUTO: a new style every 16 bars while playing...
 constexpr uint32_t kAutoStoppedMs = 20000; // ...or every 20 s when stopped
@@ -59,9 +60,6 @@ constexpr uint8_t kEyes = 10;
 constexpr uint8_t kGlitter = 96;        // SPEAKER
 constexpr uint8_t kFizz = 16;
 constexpr uint8_t kGridCols = 64;       // STEP GRID
-constexpr uint8_t kCopperRows = 220;    // DEMO SCENE: rows 180..399
-constexpr uint8_t kScrollSlots = 28;
-constexpr uint8_t kDemoStars = 48;
 constexpr uint8_t kSunRows = 150;       // SUNSET DRIVE: rows above the horizon the sun can cover
 constexpr uint8_t kTwinkles = 28;
 constexpr uint8_t kRipples = 12;
@@ -94,7 +92,8 @@ struct RollNote {  // PIANO ROLL
     bool outline;
     float flash;
 };
-// The pixel buffers of GEISS (two frames) and MILK TUNNEL (tables + output) share memory.
+// The pixel buffers of GEISS (two frames), MILK TUNNEL (tables + output), VOXEL CANYON (maps,
+// output, flight) and HYPERSPACE (stars and lines) share memory: only one style runs at a time.
 union PixelBuffers {
     struct {
         uint8_t a[kPixW * kPixH];
@@ -106,6 +105,13 @@ union PixelBuffers {
         uint8_t shade[kPixW * kPixH];
         uint8_t out[kPixW * kPixH];
     } t;
+    struct {
+        uint8_t height[voxel::kMap * voxel::kMap];
+        uint8_t shade[voxel::kMap * voxel::kMap];
+        uint8_t out[kPixW * kPixH];
+        voxel::Flight flight;
+    } v;
+    hyper::State h;
 };
 
 struct Spark {
@@ -156,12 +162,6 @@ struct State {
     uint8_t spShape;
     uint32_t spBar;
     float spGain, spAx, spAy;
-    // CLASSIC
-    uint32_t clMs, clLastSec;
-    int16_t clThumb, clVol;
-    uint16_t clScroll;
-    int8_t clPlay;
-    uint8_t clTempo, clBank;
     // MOUTH
     int16_t mouthTop[kMouthCols], mouthBot[kMouthCols];
     int16_t mouthH;
@@ -182,18 +182,6 @@ struct State {
     uint8_t gridCols;
     int16_t gridHead;
     uint32_t gridStep;
-    // DEMO SCENE
-    uint16_t copper[kCopperRows];
-    int16_t scrX[kScrollSlots], scrY[kScrollSlots];
-    char scrText[160];
-    uint16_t scrLen;
-    uint32_t scrPos;
-    int16_t logoX, logoY;
-    bool logoDrawn;
-    float starX[kDemoStars];
-    int16_t starY[kDemoStars], starDX[kDemoStars];
-    uint8_t starSpeed[kDemoStars];
-    bool starOn[kDemoStars];
     // SUNSET DRIVE
     int16_t sunHw[kSunRows];
     uint8_t sunGap[kSunRows];
@@ -201,6 +189,8 @@ struct State {
     int16_t twX[kTwinkles], twY[kTwinkles];
     uint8_t twOn[kTwinkles];
     uint8_t horizonLvl;
+    // HYPERSPACE: the WARP factor on the HUD (x 10)
+    uint8_t hyperWarp;
     // SPECTRO
     uint16_t col;
     uint32_t lastBeatIdx;
@@ -532,8 +522,8 @@ void Controller::visual_service() {
     }
     visual_analyze();
     visual_drawScene();
-    // (GEISS and MILK TUNNEL repaint the whole screen every frame, so the overlay goes on top each time.)
-    if (visualOverlay && (((visualFrame % 6) == 0) || (visualScene == SC_GEISS) || (visualScene == SC_MILK))) visual_drawOverlay();
+    // (GEISS, MILK TUNNEL and VOXEL CANYON repaint the whole screen every frame, so the overlay goes on top each time.)
+    if (visualOverlay && (((visualFrame % 6) == 0) || (visualScene == SC_GEISS) || (visualScene == SC_MILK) || (visualScene == SC_VOXEL))) visual_drawOverlay();
 
     // Hint line: what this is and how to steer it, for a few seconds after any change.
     if (!visualHintShown && (static_cast<int32_t>(visualHintUntil - now) > 0)) {
@@ -633,7 +623,7 @@ void Controller::visual_drawScene() { visual_runScene(false); }
 
 void Controller::visual_runScene(bool init_) {
     switch (visualScene) {
-        case SC_CLASSIC: visual_sceneClassic(init_); break;
+        case SC_VOXEL: visual_sceneVoxel(init_); break;
         case SC_SHOWTIME: visual_sceneShowtime(init_); break;
         case SC_SUPERSCOPE: visual_sceneSuperscope(init_); break;
         case SC_GEISS: visual_sceneGeiss(init_); break;
@@ -643,7 +633,7 @@ void Controller::visual_runScene(bool init_) {
         case SC_SPEAKER: visual_sceneSpeaker(init_); break;
         case SC_ROBOT: visual_sceneRobot(init_); break;
         case SC_CROWD: visual_sceneCrowd(init_); break;
-        case SC_DEMO: visual_sceneDemo(init_); break;
+        case SC_HYPER: visual_sceneHyper(init_); break;
         case SC_SUNSET: visual_sceneSunset(init_); break;
         case SC_STEPGRID: visual_sceneStepGrid(init_); break;
         case SC_PIANO: visual_scenePiano(init_); break;
@@ -667,7 +657,7 @@ void Controller::visual_drawOverlay() {
     char song[16] = "";
     if (songChainRunning) snprintf(song, sizeof(song), "  SONG %u/%u", static_cast<unsigned>(songPosition.step + 1), static_cast<unsigned>(songchain::length(songChain)));
     char text[64];
-    snprintf(text, sizeof(text), " %s  %u BPM  BAR %u.%u%s ", (name[0] != 0) ? name : "MOFFE", static_cast<unsigned>(rhythm.tempo),
+    snprintf(text, sizeof(text), " %s  %u BPM  BAR %u.%u%s ", (name[0] != 0) ? name : "UNTITLED", static_cast<unsigned>(rhythm.tempo),
              static_cast<unsigned>((vs.beatIdx / beatsPerBar) + 1), static_cast<unsigned>((vs.beatIdx % beatsPerBar) + 1), song);
     lcd.setFont(FONT_07x09);
     lcd.setAlignment(RIGHT);
@@ -1164,219 +1154,6 @@ inline uint16_t sunColor(int y, int horizon, int r) {
 
 }  // namespace
 
-void Controller::visual_sceneClassic(bool init_) {
-    /// @brief CLASSIC: a tribute to the 1998 media-player look - a bevelled grey window with a
-    /// ribbed title bar, an LCD with the time, a scrolling marquee and an oscilloscope, a big
-    /// spectrum analyser with falling peak dots, a position bar and transport buttons.
-
-    State& s = vs;
-    Lcd& d = lcd;
-    const uint8_t t = visualTheme;
-    const uint16_t panel = vis::rgb(58, 58, 74);
-    const uint16_t light = vis::rgb(140, 140, 160);
-    const uint16_t dark = vis::rgb(16, 16, 24);
-    const uint16_t titleC = vis::rgb(26, 26, 60);
-    const uint16_t lcdC = (t == kThemeWinamp) ? vis::rgb(0, 235, 70) : themeColor(t, 0);
-    constexpr int kWx = 40, kWy = 18, kWw = 880, kWh = 510;
-    constexpr int kDx = 56, kDy = 56, kDw = 848, kDh = 146;
-    constexpr int kAx = 66, kBase = 466, kSegs = 42;
-    constexpr int kScX = 330, kScMid = 148, kScTop = 118, kScBot = 178, kScCols = 280;
-    constexpr int kPosX = 72, kPosY = 186, kPosW = 816, kThumbW = 28;
-    constexpr int kBtnY = 480;
-    constexpr int kVolX = 640, kVolW = 250;
-
-    if (init_) {
-        box(d, kWx, kWy, kWw, kWh, panel);
-        bevel(d, kWx, kWy, kWw, kWh, true, light, dark);
-        // Title bar: ribs either side of the name, three little buttons on the right.
-        box(d, kWx + 6, kWy + 5, kWw - 12, 15, titleC);
-        for (int k = 0; k < 4; k++) {
-            box(d, kWx + 14, kWy + 7 + (k * 3), 370, 1, themeColor(t, 40, 150));
-            box(d, kWx + 496, kWy + 7 + (k * 3), 330, 1, themeColor(t, 40, 150));
-        }
-        label(d, "MOFFE AMP", FONT_07x09, CENTER, 480, kWy + 8, themeColor(t, 0), titleC);
-        for (int k = 0; k < 3; k++) {
-            box(d, kWx + 836 + (k * 13), kWy + 7, 10, 10, panel);
-            bevel(d, kWx + 836 + (k * 13), kWy + 7, 10, 10, true, light, dark);
-        }
-        // The LCD and the analyser well.
-        box(d, kDx, kDy, kDw, kDh, BLACK);
-        bevel(d, kDx - 1, kDy - 1, kDw + 2, kDh + 2, false, light, dark);
-        box(d, 56, 210, 848, 262, BLACK);
-        bevel(d, 55, 209, 850, 264, false, light, dark);
-        box(d, kPosX, kPosY + 4, kPosW, 4, dark);  // position groove
-        // Buttons: prev, play, pause, stop, next, then SHUFFLE (= AUTO) and REPEAT (= song loop).
-        label(d, "VOL", FONT_05x07, LEFT, kVolX - 30, kBtnY + 9, light, panel);
-        box(d, kVolX, kBtnY + 10, kVolW, 4, dark);
-        memset(s.seg, 0, sizeof(s.seg));
-        memset(s.cap, 0xFF, sizeof(s.cap));
-        memset(s.capPos, 0, sizeof(s.capPos));
-        for (uint16_t c = 0; c < kScopeCols; c++) s.scopeTop[c] = kNone;
-        s.clMs = 0;
-        s.clLastSec = 0xFFFFFFFFu;
-        s.clThumb = -1;
-        s.clVol = -1;
-        s.clPlay = -1;
-        s.clScroll = 0;
-        s.clTempo = 0;
-        s.clBank = 0xFF;
-        s.ladder[0] = s.ladder[1] = 0;
-        s.scopeGain = 1.0f;
-        s.lastSpawnMs = HAL_GetTick();
-        return;
-    }
-
-    const uint32_t now = HAL_GetTick();
-    const uint32_t dt = now - s.lastSpawnMs;
-    s.lastSpawnMs = now;
-
-    // 1. TRANSPORT GLYPH + TIME (elapsed while playing; back to 0:00 after a stop at the top).
-    const int8_t state = s.playing ? 1 : ((playInterval == 0) ? 0 : 2);
-    if (s.playing) s.clMs += dt;
-    if ((state == 0) && !playActive) s.clMs = 0;
-    const uint32_t sec = s.clMs / 1000u;
-    const int8_t buttons = static_cast<int8_t>(state + (visualAuto ? 4 : 0) + ((songChain.mode != songchain::ONCE) ? 8 : 0));
-    if (buttons != s.clPlay) {
-        box(d, 66, 72, 22, 26, BLACK);
-        if (state == 1) {
-            d.setForeColor(lcdC);
-            d.fillTriangle(68, 74, 68, 94, 86, 84);
-        } else if (state == 2) {
-            box(d, 68, 74, 6, 20, lcdC);
-            box(d, 78, 74, 6, 20, lcdC);
-        } else {
-            box(d, 68, 76, 16, 16, lcdC);
-        }
-        static const char* const kBtn[5] = {"|<<", " > ", " ||", "[ ]", ">>|"};
-        for (int k = 0; k < 5; k++) {
-            const int x = 60 + (k * 52);
-            box(d, x, kBtnY, 46, 26, panel);
-            bevel(d, x, kBtnY, 46, 26, true, light, dark);
-            const bool lit = ((k == 1) && (state == 1)) || ((k == 2) && (state == 2)) || ((k == 3) && (state == 0));
-            label(d, kBtn[k], FONT_07x09, CENTER, x + 23, kBtnY + 9, lit ? themeColor(t, 0) : light, panel);
-        }
-        const char* const kSw[2] = {"SHUFFLE", "REPEAT"};
-        for (int k = 0; k < 2; k++) {
-            const int x = 336 + (k * 120);
-            box(d, x, kBtnY, 110, 26, panel);
-            bevel(d, x, kBtnY, 110, 26, true, light, dark);
-            const bool lit = (k == 0) ? visualAuto : (songChain.mode != songchain::ONCE);
-            box(d, x + 8, kBtnY + 10, 6, 6, lit ? vis::rgb(0, 255, 60) : dark);  // the little LED
-            label(d, kSw[k], FONT_07x09, LEFT, x + 22, kBtnY + 9, light, panel);
-        }
-        s.clPlay = buttons;
-    }
-    if (sec != s.clLastSec) {
-        char time[8];
-        snprintf(time, sizeof(time), "%02u:%02u", static_cast<unsigned>((sec / 60u) % 100u), static_cast<unsigned>(sec % 60u));
-        box(d, 96, 66, 186, 38, BLACK);
-        d.setFont(FONT_14x18);
-        d.setAlignment(LEFT);
-        d.setForeColor(lcdC);
-        d.drawTextScaled(time, 5, 96, 66, 2);
-        s.clLastSec = sec;
-    }
-
-    // 2. MARQUEE + INFO LINE.
-    if ((s.clTempo != rhythm.tempo) || (s.clBank != activeSongBank)) {
-        char info[64];
-        uint8_t active = 0;
-        for (uint8_t i = 0; i < kLayerLibrarySize; i++) {
-            if (layerLibrary[i].bankLibrary[activeSongBank].lastActiveBeatNum >= 0) active++;
-        }
-        snprintf(info, sizeof(info), "%3u BPM    44 KHZ    STEREO    BANK %u    %u/10 LAYERS", static_cast<unsigned>(rhythm.tempo),
-                 static_cast<unsigned>(activeSongBank + 1), static_cast<unsigned>(active));
-        box(d, kScX, 90, 560, 9, BLACK);
-        label(d, info, FONT_05x07, LEFT, kScX, 91, lcdC, BLACK);
-        s.clTempo = rhythm.tempo;
-        s.clBank = activeSongBank;
-    }
-    if ((visualFrame % 4) == 0) {
-        char name[pname::kLength + 1];
-        memcpy(name, projectName, sizeof(name));
-        for (int i = pname::kLength - 1; (i >= 0) && (name[i] == ' '); i--) name[i] = 0;
-        char msg[96];
-        const int n = snprintf(msg, sizeof(msg), "+++ %s +++ %u BPM +++ BANK %u +++ MOFFE EDITION +++ ", (name[0] != 0) ? name : "UNTITLED",
-                               static_cast<unsigned>(rhythm.tempo), static_cast<unsigned>(activeSongBank + 1));
-        if (n > 0) {
-            const int len = (n < static_cast<int>(sizeof(msg))) ? n : static_cast<int>(sizeof(msg)) - 1;
-            char view[64];
-            for (int k = 0; k < 62; k++) view[k] = msg[(s.clScroll + k) % len];
-            view[62] = 0;
-            label(d, view, FONT_07x09, LEFT, kScX, 70, lcdC, BLACK);
-            s.clScroll = static_cast<uint16_t>((s.clScroll + 1) % len);
-        }
-    }
-
-    // 3. L / R LEVEL BARS under the time.
-    for (uint8_t m = 0; m < 2; m++) {
-        const uint8_t w = static_cast<uint8_t>(((m == 0) ? s.vuL : s.vuR) * 115.0f);  // x2 px
-        const int y = 120 + (m * 26);
-        if (w > s.ladder[m]) box(d, 70 + (s.ladder[m] * 2), y, (w - s.ladder[m]) * 2, 14, themeColor(t, w * 2u));
-        if (w < s.ladder[m]) box(d, 70 + (w * 2), y, (s.ladder[m] - w) * 2, 14, BLACK);
-        s.ladder[m] = w;
-    }
-
-    // 4. OSCILLOSCOPE in the LCD.
-    {
-        const uint32_t end = visTap.pos;
-        uint32_t start = end - (kScCols * 2) - 1;
-        for (uint32_t k = 0; k < 150; k++) {
-            const uint32_t i = end - (kScCols * 2) - 2 - k;
-            if ((mono(i) <= 0.0f) && (mono(i + 1) > 0.0f)) {
-                start = i;
-                break;
-            }
-        }
-        float peak = 0.02f;
-        for (uint16_t i = 0; i < kScCols * 2; i++) peak = fmaxf(peak, fabsf(mono(start + i)));
-        s.scopeGain += (fminf(0.9f / peak, 6.0f) - s.scopeGain) * 0.2f;
-        const float scale = s.scopeGain * 28.0f;
-        for (uint16_t c = 0; c < kScCols; c++) {
-            const int y = clampi(kScMid - static_cast<int>(mono(start + (2 * c)) * scale), kScTop, kScBot);
-            if (y == s.scopeTop[c]) continue;
-            const int x = kScX + (2 * c);
-            if (s.scopeTop[c] != kNone) box(d, x, s.scopeTop[c], 2, 2, BLACK);
-            box(d, x, y, 2, 2, (t == kThemeWinamp) ? vis::rgb(255, 210, 0) : themeColor(t, 128));
-            s.scopeTop[c] = static_cast<int16_t>(y);
-        }
-    }
-
-    // 5. POSITION BAR + VOLUME.
-    const int thumb = (songInterval > 0) ? static_cast<int>((static_cast<float>(playInterval) / static_cast<float>(songInterval)) * (kPosW - kThumbW)) : 0;
-    if (thumb != s.clThumb) {
-        if (s.clThumb >= 0) {
-            box(d, kPosX + s.clThumb, kPosY, kThumbW, 12, BLACK);
-            box(d, kPosX + s.clThumb, kPosY + 4, kThumbW, 4, dark);
-        }
-        box(d, kPosX + thumb, kPosY, kThumbW, 12, themeColor(t, 0, 200));
-        bevel(d, kPosX + thumb, kPosY, kThumbW, 12, true, WHITE, dark);
-        s.clThumb = static_cast<int16_t>(thumb);
-    }
-    const int vol = (mixer.masterVolume * (kVolW - 18)) / kMaxMixerMasterVolume;
-    if (vol != s.clVol) {
-        if (s.clVol >= 0) {
-            box(d, kVolX + s.clVol, kBtnY + 6, 18, 12, panel);
-            box(d, kVolX + s.clVol, kBtnY + 10, 18, 4, dark);
-        }
-        box(d, kVolX + vol, kBtnY + 6, 18, 12, light);
-        bevel(d, kVolX + vol, kBtnY + 6, 18, 12, true, WHITE, dark);
-        s.clVol = static_cast<int16_t>(vol);
-    }
-
-    // 6. THE ANALYSER: 32 chunky bars, the colour climbing with the height, falling peak dots.
-    for (uint8_t b = 0; b < 32; b++) {
-        const int x = kAx + (b * 26);
-        const uint8_t n = static_cast<uint8_t>(s.band32[b] * kSegs);
-        segBar(d, x, kBase, -1, 22, 5, 1, s.seg[b], n, [&](int i) { return themeColor(t, static_cast<uint32_t>((i * 255) / kSegs)); });
-        s.capPos[b] = (s.capPos[b] - 0.25f > n) ? (s.capPos[b] - 0.25f) : n;
-        const uint8_t ci = static_cast<uint8_t>(s.capPos[b]);
-        if ((s.cap[b] != ci) && (s.cap[b] >= n) && (s.cap[b] < kSegs)) box(d, x, kBase - (s.cap[b] * 6) - 3, 22, 2, BLACK);
-        if ((ci >= n) && (ci < kSegs)) box(d, x, kBase - (ci * 6) - 3, 22, 2, light);
-        s.cap[b] = ci;
-    }
-}
-
 void Controller::visual_sceneSuperscope(bool init_) {
     /// @brief SUPERSCOPE: the waveform as a glowing 3D ribbon that slowly tumbles; every bar it
     /// takes a new shape (ring, spiral, figure eight, wave carpet), and the bass pumps its size.
@@ -1683,7 +1460,7 @@ void Controller::visual_sceneSpeaker(bool init_) {
         disc(d, kTx, kTy, 40, vis::rgb(180, 180, 190));  // tweeter dome
         disc(d, kPx, kPy, 86, metal);
         disc(d, kPx, kPy, 76, BLACK);                    // the bass port
-        label(d, "MOFFE", FONT_10x14, CENTER, kTx, 516, themeColor(t, 0), BLACK);
+        label(d, "DRUMBOY", FONT_10x14, CENTER, kTx, 516, themeColor(t, 0), BLACK);
         for (uint8_t k = 0; k < 6; k++) s.ringR[k] = 0;
         for (uint8_t k = 0; k < kGlitter; k++) s.sparks[k].on = false;
         for (uint8_t k = 0; k < kFizz; k++) s.fizzOn[k] = 0;
@@ -1860,107 +1637,74 @@ void Controller::visual_sceneStepGrid(bool init_) {
     }
 }
 
-void Controller::visual_sceneDemo(bool init_) {
-    /// @brief DEMO SCENE: a home-computer demo - copper bars rolling through the middle (they
-    /// swing wider with the bass), a sine-wave text scroller with the project and tempo, a
-    /// parallax starfield and a chrome MOFFE logo bouncing on the beat.
+void Controller::visual_sceneVoxel(bool init_) {
+    /// @brief VOXEL CANYON (v2.11): a 90s voxel flight over an endless fractal landscape with a
+    /// sea, lowlands, highlands and snowy peaks, under a space-age sky - an aurora that is the
+    /// spectrum, stars and a ringed planet turning with the heading. The flight speeds up with
+    /// the music and banks gently; every hit sends a shock wave rolling across the land, the bass
+    /// lifts the mountains and every bar flashes. Same 160 x 88 buffer as GEISS (SpaceScenes.h).
 
     State& s = vs;
-    Lcd& d = lcd;
-    const uint8_t t = visualTheme;
-    constexpr int kCopperY = 180, kScrollY = 448, kCell = 36;  // FONT_14x18 x2
-
+    voxel::Flight& f = s.pix.v.flight;
     if (init_) {
-        for (uint16_t r = 0; r < kCopperRows; r++) s.copper[r] = BLACK;
-        for (uint8_t k = 0; k < kScrollSlots; k++) s.scrX[k] = kNone;
-        char name[pname::kLength + 1];
-        memcpy(name, projectName, sizeof(name));
-        for (int i = pname::kLength - 1; (i >= 0) && (name[i] == ' '); i--) name[i] = 0;
-        const int n = snprintf(s.scrText, sizeof(s.scrText), "MOFFE EDITION PRESENTS ... %s ... %u BPM ... GREETINGS TO EVERY DRUMBOY PRO OWNER ... ADD = AUTO ... CLEAR = INFO ...       ",
-                               (name[0] != 0) ? name : "A NEW SONG", static_cast<unsigned>(rhythm.tempo));
-        s.scrLen = static_cast<uint16_t>((n > 0) ? ((n < static_cast<int>(sizeof(s.scrText))) ? n : static_cast<int>(sizeof(s.scrText)) - 1) : 1);
-        s.scrPos = 0;
-        s.logoDrawn = false;
-        for (uint8_t k = 0; k < kDemoStars; k++) {
-            s.starX[k] = static_cast<float>(s.rng.range(0, kW - 1));
-            s.starY[k] = static_cast<int16_t>(s.rng.range(kHintH + 2, kCopperY - 8));
-            s.starSpeed[k] = static_cast<uint8_t>(1 + (k % 3));
-            s.starOn[k] = false;
-        }
+        voxel::terrain(s.pix.v.height, s.pix.v.shade, s.rng.next());  // a new world every time
+        voxel::start(f, s.pix.v.height);
+        s.lastBeatIdx = s.beatIdx;
         return;
     }
-
-    // 1. COPPER BARS: five bars on sine paths; each row takes the colour of the bar in front.
     const float tempo = static_cast<float>((rhythm.tempo > 0) ? rhythm.tempo : 120) / 120.0f;
-    const float time = visualFrame * 0.05f * tempo;
-    const float swing = 70.0f + (s.bass * 40.0f);
-    uint16_t rows[kCopperRows];
-    for (uint16_t r = 0; r < kCopperRows; r++) rows[r] = BLACK;
-    for (uint8_t b = 0; b < 5; b++) {
-        const int centre = (kCopperRows / 2) + static_cast<int>(sinf(time + (b * 0.55f)) * swing);
-        for (int k = -13; k <= 13; k++) {
-            const int r = centre + k;
-            if ((r < 0) || (r >= kCopperRows)) continue;
-            const uint8_t v = static_cast<uint8_t>(255 - (((k < 0) ? -k : k) * 17));
-            rows[r] = themeColor(t, (b * 51u) + (visualFrame / 2u), v);
-        }
-    }
-    for (uint16_t r = 0; r < kCopperRows; r++) {
-        if (rows[r] == s.copper[r]) continue;
-        box(d, 0, kCopperY + r, kW, 1, rows[r]);
-        s.copper[r] = rows[r];
-    }
+    const bool bar = (s.beatIdx != s.lastBeatIdx) && s.barStart;
+    s.lastBeatIdx = s.beatIdx;
+    voxel::step(f, s.pix.v.height, s.bass, s.energy, tempo, s.hitNow, bar);
+    voxel::sky(s.pix.v.out, kPixW, kPixH, f.cam, s.band64, 64, f.time);
+    voxel::land(s.pix.v.height, s.pix.v.shade, s.pix.v.out, kPixW, kPixH, f.cam, f.waves, f.relief);
 
-    // 2. THE LOGO: bounces on the beat, swings side to side, its colour cycling.
-    const int logoW = 5 * 18 * 4;
-    const int lx = 300 + static_cast<int>(sinf(visualFrame * 0.025f) * 200.0f);
-    const int ly = 96 - static_cast<int>(fabsf(sinf(s.beatPhase * 3.14159f)) * 76.0f);
-    if (s.logoDrawn) box(d, s.logoX, s.logoY, logoW + 4, 76, BLACK);
+    const uint8_t t = visualTheme;
+    const uint16_t bands[3] = {themeColor(t, 30), themeColor(t, 110), themeColor(t, 200)};
+    voxel::palette(s.pal, bands, vis::rgb(6, 2, 22), space::mix(themeColor(t, 150), WHITE, 50), themeColor(t, 240), themeColor(t, 90), f.flash);
+    lcd.drawIndexedScaled(s.pix.v.out, s.pal, 0, kPixY, kPixW, kPixH, kPixScale);
+}
 
-    // 3. STARS: three speeds, not over the logo.
-    for (uint8_t k = 0; k < kDemoStars; k++) {
-        if (s.starOn[k]) box(d, s.starDX[k], s.starY[k], 2, 2, BLACK);
-        s.starX[k] -= s.starSpeed[k] * (1.0f + (s.energy * 2.0f));
-        if (s.starX[k] < 0.0f) {
-            s.starX[k] = kW - 2;
-            s.starY[k] = static_cast<int16_t>(s.rng.range(kHintH + 2, kCopperY - 8));
-        }
-        const int x = static_cast<int>(s.starX[k]);
-        const bool hidden = (x >= lx - 4) && (x <= lx + logoW + 8) && (s.starY[k] >= ly - 4) && (s.starY[k] <= ly + 80);
-        s.starOn[k] = !hidden;
-        s.starDX[k] = static_cast<int16_t>(x);
-        if (!hidden) {
-            const uint8_t g = static_cast<uint8_t>(80 + (s.starSpeed[k] * 58));
-            box(d, x, s.starY[k], 2, 2, vis::rgb(g, g, g));
-        }
+void Controller::visual_sceneHyper(bool init_) {
+    /// @brief HYPERSPACE (v2.11): a warp starfield streaking out from behind a rotating
+    /// wireframe planet with rings. The streaks stretch with the bass, every bar is a warp jump
+    /// (long white streaks), every hit fires a photon ring in its layer's colour through the ring
+    /// plane, and the bass makes the planet swell. Full-resolution vectors, drawn incrementally
+    /// (SpaceScenes.h); the HUD shows the WARP factor.
+
+    State& s = vs;
+    hyper::State& h = s.pix.h;
+    const uint8_t t = visualTheme;
+    if (init_) {
+        hyper::init(h, s.rng.next());
+        s.lastBeatIdx = s.beatIdx;
+        s.hyperWarp = 0;
+        return;
     }
-    d.setFont(FONT_14x18);
-    d.setAlignment(LEFT);
-    d.setForeColor(themeColor(t, 0, 90));
-    d.drawTextScaled("MOFFE", 5, static_cast<uint16_t>(lx + 4), static_cast<uint16_t>(ly + 4), 4);  // shadow
-    d.setForeColor(themeColor(t, visualFrame * 3u));
-    d.drawTextScaled("MOFFE", 5, static_cast<uint16_t>(lx), static_cast<uint16_t>(ly), 4);
-    s.logoX = static_cast<int16_t>(lx);
-    s.logoY = static_cast<int16_t>(ly);
-    s.logoDrawn = true;
+    hyper::Input in;
+    in.energy = s.energy;
+    in.bass = s.bass;
+    in.tempo = static_cast<float>((rhythm.tempo > 0) ? rhythm.tempo : 120) / 120.0f;
+    in.bar = (s.beatIdx != s.lastBeatIdx) && s.barStart;
+    s.lastBeatIdx = s.beatIdx;
+    for (uint8_t l = 0; l < vis::kLayers; l++) in.hit[l] = s.hitNow[l];
 
-    // 4. THE SCROLLER: letters ride a sine wave right to left.
-    s.scrPos += 4;
-    const uint32_t first = s.scrPos / kCell;
-    const int offset = static_cast<int>(s.scrPos % kCell);
-    for (uint8_t k = 0; k < kScrollSlots; k++) {
-        if (s.scrX[k] != kNone) box(d, s.scrX[k], s.scrY[k], kCell, 36, BLACK);
-        s.scrX[k] = kNone;
-        const int x = (k * kCell) - offset;
-        if ((x < 0) || (x > kW - kCell)) continue;
-        const char ch = s.scrText[(first + k) % s.scrLen];
-        const int y = kScrollY + static_cast<int>(sinf((x * 0.012f) + (visualFrame * 0.12f)) * 30.0f) - 18;
-        if (ch != ' ') {
-            d.setForeColor(themeColor(t, static_cast<uint32_t>(x / 4) + visualFrame));
-            d.drawTextScaled(&ch, 1, static_cast<uint16_t>(x), static_cast<uint16_t>(y), 2);
-        }
-        s.scrX[k] = static_cast<int16_t>(x);
-        s.scrY[k] = static_cast<int16_t>(y);
+    hyper::Colors c;
+    for (int k = 0; k < 4; k++) c.star[k] = space::mix(themeColor(t, static_cast<uint32_t>(64 * k), static_cast<uint8_t>(90 + (k * 55))), WHITE, k * 40);
+    c.planet = themeColor(t, 0);
+    c.planetDim = themeColor(t, 0, 110);
+    c.ring = themeColor(t, 140);
+    c.hud = themeColor(t, 0, 160);
+    for (uint8_t l = 0; l < vis::kLayers; l++) c.layer[l] = themeColor(t, static_cast<uint32_t>(l * 25));
+    hyper::frame(lcd, h, in, c);
+
+    // HUD: the WARP factor under the planet, redrawn when it changes
+    const uint8_t warp = static_cast<uint8_t>(hyper::warpFactor(in, h) * 10.0f);
+    if (warp != s.hyperWarp) {
+        char text[16];
+        snprintf(text, sizeof(text), "WARP %u.%u", static_cast<unsigned>(warp / 10), static_cast<unsigned>(warp % 10));
+        label(lcd, text, FONT_10x14, CENTER, 480, hyper::kBottom + 8, themeColor(t, 0), BLACK);
+        s.hyperWarp = warp;
     }
 }
 
@@ -2304,7 +2048,7 @@ void Controller::visual_sceneRobot(bool init_) {
     if (init_) {
         box(d, 400, 404, 160, 98, vis::rgb(70, 70, 80));  // the mixer
         bevel(d, 400, 404, 160, 98, true, vis::rgb(150, 150, 160), vis::rgb(20, 20, 26));
-        label(d, "DJ MOFFE", FONT_10x14, CENTER, 480, 516, themeColor(t, 0), BLACK);
+        label(d, "DJ DRUMBOY", FONT_10x14, CENTER, 480, 516, themeColor(t, 0), BLACK);
         memset(s.eqSeg, 0, sizeof(s.eqSeg));
         s.headY = kNone;
         for (int k = 0; k < 2; k++) {

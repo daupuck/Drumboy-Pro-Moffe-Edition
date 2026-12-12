@@ -719,8 +719,15 @@ void Controller::filter_setSlope(uint8_t filterNum_, uint8_t slope_) {
     if ((slope_ >= kMinFilterSlope) && (slope_ <= kMaxFilterSlope)) {
         // 2. DATA & COEFFICIENT UPDATE
         // Store slope and regenerate coefficients.
-        filter[filterNum_].slope = slope_;
-        filter[filterNum_].calculateCoef();
+        Filter& f = filter[filterNum_];
+        if ((slope_ == 2) && (f.slope != 2)) {  // the second stage starts from where the first one is: no click
+            f.u1 = f.y1;
+            f.u2 = f.y2;
+            f.v1 = f.y1;
+            f.v2 = f.y2;
+        }
+        f.slope = slope_;
+        f.calculateCoef();
 
         // 3. UI & GLOBAL REFRESH
         // Refresh Filter tab data (if visible) and global summary field.

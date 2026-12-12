@@ -23,14 +23,45 @@
 #include <math.h>
 #include <stdint.h>
 
+#include "DrumVoice.h"
+#include "PluckVoice.h"
+
 namespace synth {
 
 // kSample: the layer's loaded sample is played as one cycle of the waveform (single-cycle WAVs).
 // kFm (v2.05): two-operator FM, a sine carrier phase-modulated by a sine at FM RATIO times the
 // note, as deep as FM AMOUNT, fading with FM DECAY (DX-style e-pianos, bells, basses, metal).
-enum Wave : uint8_t { kSaw = 0, kSquare, kTriangle, kSine, kSample, kFm, kWaveCount };
+// kDrumFirst.. (v2.10): the drum models of DrumVoice.h, in drum::Model order. A drum WAVE turns
+// the OSC page into the DRUM page and the MOD page into the SHAPE page.
+// kPluck (v2.11): a plucked string (PluckVoice.h); the MOD page knobs FM RATIO / FM AMOUNT /
+// FM DECAY become PICK / BRIGHT / SUSTAIN. After the drums, so files keep their wave numbers.
+// kRing (v2.11): a sine ring-modulated by a sine at RATIO x the note; DEPTH goes from plain (0) over
+// AM to full ring modulation (100), fading with DECAY (bells, metal, robots).
+// kFold (v2.11): a sine through a wavefolder: FOLD drives it into the folds (more and more
+// overtones), SYMMETRY (the RATIO knob, 16 steps) tilts it, DECAY lets the folding fade.
+enum Wave : uint8_t { kSaw = 0, kSquare, kTriangle, kSine, kSample, kFm, kDrumFirst, kPluck = kDrumFirst + drum::kModelCount, kRing, kFold, kWaveCount };
 
-inline constexpr const char* kWaveNames[kWaveCount] = {"SAW", "SQUARE", "TRIANGLE", "SINE", "SAMPLE", "FM"};
+inline constexpr const char* kWaveNames[kWaveCount] = {"SAW",  "SQUARE", "TRIANGLE", "SINE",    "SAMPLE", "FM",    "KICK", "SNARE",
+                                                       "TOM",  "CLAP",   "HAT",      "CYMBAL",  "RIM",    "COWBELL", "CONGA", "ZAP", "PLUCK", "RING", "FOLD"};
+// Waves whose MOD page knobs FM RATIO / FM AMOUNT / FM DECAY drive the sound (FM, RING, FOLD, PLUCK).
+inline bool usesModKnobs(uint8_t wave) { return (wave == kFm) || (wave == kRing) || (wave == kFold) || (wave == kPluck); }
+
+inline bool isDrum(uint8_t wave) { return (wave >= kDrumFirst) && (wave < kPluck); }
+inline uint8_t drumModel(uint8_t wave) { return isDrum(wave) ? static_cast<uint8_t>(wave - kDrumFirst) : 0; }
+
+// The order the WAVE knob steps through: the melodic waves (RING, FOLD, PLUCK after FM), then the drums.
+inline constexpr uint8_t kWaveOrder[kWaveCount] = {kSaw, kSquare, kTriangle, kSine, kSample, kFm, kRing, kFold, kPluck, kDrumFirst, kDrumFirst + 1, kDrumFirst + 2,
+                                                   kDrumFirst + 3, kDrumFirst + 4, kDrumFirst + 5, kDrumFirst + 6, kDrumFirst + 7, kDrumFirst + 8, kDrumFirst + 9};
+static_assert(drum::kModelCount == 10, "kWaveOrder lists every drum model");
+// The next WAVE in knob order (the same one at either end).
+inline uint8_t waveStep(uint8_t wave, bool up) {
+    uint8_t at = 0;
+    for (uint8_t i = 0; i < kWaveCount; i++) {
+        if (kWaveOrder[i] == wave) at = i;
+    }
+    if (up) return (at + 1 < kWaveCount) ? kWaveOrder[at + 1] : wave;
+    return (at > 0) ? kWaveOrder[at - 1] : wave;
+}
 
 // FM RATIO: the modulator's frequency as a multiple of the note. Whole numbers sound harmonic
 // (organs, pianos, basses); 1.41, 2.76 and 3.5 are inharmonic (bells, gongs, metal).
@@ -113,6 +144,8 @@ struct Params {
     uint8_t pitchEnv = 0;               // 0 = off; the note starts up to 4 octaves higher and drops
     uint8_t pitchDecay = 25;            // 2 ms .. 1 s for that drop
     uint8_t filterAttack = 0;           // 0 = the filter envelope jumps open (as before); 1 ms .. 3 s rise
+    // DRUM and SHAPE pages (v2.10, a drum WAVE). Stored as one more extra block (packDrum).
+    drum::Settings drum;
 };
 
 // Envelope times in seconds for AMP 0..100 (exponential: fine control at the short end).
@@ -121,6 +154,7 @@ inline float decaySeconds(uint8_t x) { return 0.005f * exp2f((static_cast<float>
 inline float pitchDecaySeconds(uint8_t x) { return 0.002f * exp2f((static_cast<float>(x) / 100.0f) * 9.0f); } // 2 ms .. 1 s
 
 constexpr uint8_t kMaxParam = 100;
+constexpr float kC4Hz = 261.6256f;  // the note a NoteOn increment is relative to (= kSynthC4Hz)
 // LFO depth 100: CUTOFF +-3 octaves; PITCH +-12 semitones with a cubic curve (depth 20 is a
 // gentle vibrato of +-0.1, 50 is +-1.5); LEVEL from full down to silence.
 constexpr float kLfoCutoffOctaves = 3.0f;
@@ -129,6 +163,11 @@ constexpr float kLfoPitchSemitones = 12.0f;
 // 5 Hz of beating on a 110 Hz bass. (v1.12's first take was 25 cents in one direction, which was
 // too subtle to hear on short bass notes.)
 constexpr float kMaxDetuneCents = 40.0f;
+// DRUM: level after the filter, so a drum sits as loud as the synth sounds (the filter's input
+// soft clip halves full-scale peaks).
+constexpr float kDrumLevel = 1.6f;
+// PLUCK: string level into the filter (about as loud as the saw).
+constexpr float kPluckLevel = 2.2f;
 
 inline Params sanitize(const Params& p) {
     Params s = p;
@@ -149,6 +188,7 @@ inline Params sanitize(const Params& p) {
     for (uint8_t* f : mod) {
         if (*f > kMaxParam) *f = kMaxParam;
     }
+    s.drum = drum::sanitize(s.drum);
     return s;
 }
 
@@ -239,14 +279,52 @@ inline Params unpackExt(const Params& base, const uint8_t* d) {
     return sanitize(p);
 }
 
+// v2.10: the drum values (DRUM and SHAPE pages), one more extra block after the MOD page
+// (project .rwn "SYD1", drumkits and user presets). Older firmware never reads it.
+constexpr uint8_t kDrumSize = 10;
+
+inline void packDrum(const Params& p, uint8_t* d) {
+    d[0] = p.drum.tune;
+    d[1] = p.drum.decay;
+    d[2] = p.drum.tone;
+    d[3] = p.drum.snap;
+    d[4] = p.drum.a;
+    d[5] = p.drum.b;
+    d[6] = p.drum.c;
+    d[7] = p.drum.variance;
+    d[8] = p.drum.choke;
+    d[9] = p.drum.accent;
+}
+
+inline Params unpackDrum(const Params& base, const uint8_t* d) {
+    Params p = base;
+    p.drum.tune = d[0];
+    p.drum.decay = d[1];
+    p.drum.tone = d[2];
+    p.drum.snap = d[3];
+    p.drum.a = d[4];
+    p.drum.b = d[5];
+    p.drum.c = d[6];
+    p.drum.variance = d[7];
+    p.drum.choke = d[8];
+    p.drum.accent = d[9];
+    return sanitize(p);
+}
+
+// Everything stored with a sound, in one row (for comparing sounds). Index 20 is PAD HOLD.
+constexpr uint8_t kAllSize = kPackedSize + kExtSize + kDrumSize;
+inline void packAll(const Params& p, uint8_t* d) {
+    pack(p, d);
+    packExt(p, d + kPackedSize);
+    packDrum(p, d + kPackedSize + kExtSize);
+}
+
 inline bool isDefault(const Params& p) {
     const Params def;
-    uint8_t a[kPackedSize + kExtSize], b[kPackedSize + kExtSize];
-    pack(p, a);
-    pack(def, b);
-    packExt(p, a + kPackedSize);
-    packExt(def, b + kPackedSize);
-    for (uint8_t i = 0; i < kPackedSize + kExtSize; i++) {
+    uint8_t a[kAllSize], b[kAllSize];
+    packAll(p, a);
+    packAll(def, b);
+    for (uint8_t i = 0; i < kAllSize; i++) {
         if (a[i] != b[i]) return false;
     }
     return true;
@@ -294,8 +372,14 @@ struct Voice {
     float pitchEnvLevel = 0.0f;  // PITCH ENV 1 -> 0 (PITCH DECAY)
     bool filterRising = false;   // FILTER ATTACK: the filter envelope is still rising
     float filterFrom = -1.0f;    // its level before the note (>= 0 until the first block takes it)
+    float dcX = 0.0f, dcY = 0.0f;  // FOLD: DC blocker (SYMMETRY shifts the folded wave)
     const float* table = nullptr;
     uint32_t tableLength = 0;
+    // DRUM (v2.10): the hit starts in the first render() after start(), which knows the sound.
+    bool drumTrigger = false;
+    drum::State drum;
+    // PLUCK (v2.11): the string; its delay line (pluck.buf) is given by the controller.
+    pluck::State pluck;
 };
 
 // Render result flags.
@@ -315,7 +399,8 @@ inline void start(Voice& v, const NoteOn& n) {
         v.glideCoef = (n.glideCoef > 0.0f) ? n.glideCoef : 0.9f;
         v.gateLeft = (n.gateSamples > 0) ? n.gateSamples : 1;
         v.gain = n.gain;
-        return;
+        v.drumTrigger = true;  // a drum has no legato: every beat is a new hit
+        return;                // PLUCK: the ringing string glides on, not picked again
     }
 
     // GLIDE: slide from the previous note's pitch, also when that note has already ended (the
@@ -340,6 +425,8 @@ inline void start(Voice& v, const NoteOn& n) {
     v.pitchEnvLevel = 1.0f;  // PITCH ENV starts high and drops with PITCH DECAY
     v.ampDecaying = false;  // ATTACK again, from wherever the level is now (no click)
     v.active = true;
+    v.drumTrigger = true;   // only used when the sound is a drum
+    v.pluck.trigger = true; // only used when the sound is PLUCK
 
     // DETUNE: the second oscillator starts at a random phase (like a free-running analog
     // oscillator), so the two never start in unison and the sound is thick from the first cycle.
@@ -370,7 +457,14 @@ inline bool advanceLfo(Voice& v, float increment, uint16_t samples) {
     return true;
 }
 
-inline void stop(Voice& v) { v = Voice{}; }
+// Silences the voice. The PLUCK delay line belongs to the controller and stays attached.
+inline void stop(Voice& v) {
+    float* buf = v.pluck.buf;
+    const uint16_t write = v.pluck.write;
+    v = Voice{};
+    v.pluck.buf = buf;
+    v.pluck.write = write;
+}
 
 // PolyBLEP: subtracts the aliasing part of a step at phase 0 (t in [0,1), dt = phase step).
 inline float polyBlep(float t, float dt) {
@@ -423,7 +517,7 @@ inline float voiceOscillator(const Voice& v, uint8_t wave, float t, float dt) {
     if (wave == kSample) {
         return ((v.table != nullptr) && (v.tableLength >= 2)) ? tableOscillator(v.table, v.tableLength, t) : oscillator(kSaw, t, dt);
     }
-    if (wave == kFm) return oscillator(kSine, t, dt);
+    if ((wave == kFm) || (wave == kRing) || (wave == kFold)) return oscillator(kSine, t, dt);
     return oscillator(wave, t, dt);
 }
 
@@ -449,6 +543,34 @@ inline float fmIndexFor(uint8_t amount) {
     const float a = static_cast<float>((amount > kMaxParam) ? kMaxParam : amount) / 100.0f;
     return kMaxFmIndex * a * a;
 }
+
+// RING (v2.11): the carrier sine at phase t times (1 - depth) + depth x the modulator sine at
+// phase m (RATIO x the note). depth 0 = plain sine, 0.5 = AM, 1 = ring modulation.
+inline float ringSample(float t, float m, float depth) {
+    return oscillator(kSine, t, 0.0f) * ((1.0f - depth) + (depth * oscillator(kSine, m, 0.0f)));
+}
+inline float ringShape(float t, uint8_t ratio, float depth) {
+    float m = t * kFmRatios[(ratio < kFmRatioCount) ? ratio : kDefaultFmRatio];
+    m -= floorf(m);
+    if (m >= 1.0f) m = 0.0f;
+    return ringSample(t, m, depth);
+}
+
+// FOLD (v2.11): sin(pi/2 x) folds everything beyond +-1 back (smooth, no hard corners).
+inline float foldWave(float x) {
+    float u = (x * 0.25f) + 0.25f;  // oscillator(kSine) is -cos(2 pi u): +1/4 cycle makes it sin(pi/2 x)
+    u -= floorf(u);
+    if (u >= 1.0f) u = 0.0f;
+    return oscillator(kSine, u, 0.0f);
+}
+// FOLD 0..100 -> input gain 1 (a gently rounded sine) .. 8 (many folds).
+inline float foldDriveFor(uint8_t amount) {
+    const float a = static_cast<float>((amount > kMaxParam) ? kMaxParam : amount) / 100.0f;
+    return 1.0f + (7.0f * a * a);
+}
+// SYMMETRY (the RATIO knob's 16 steps): an offset before the folder (0 = symmetric).
+inline float foldBias(uint8_t step) { return static_cast<float>((step < kFmRatioCount) ? step : 0) * (0.9f / 15.0f); }
+inline float foldShape(float t, uint8_t step, float drive) { return foldWave((oscillator(kSine, t, 0.0f) * drive) + foldBias(step)); }
 
 // White noise in [-1, 1).
 inline float noise(uint32_t& state) {
@@ -595,7 +717,7 @@ inline uint8_t render(Voice& v, const Params& rawParams, float* out, uint16_t co
     // Oscillator mix: DETUNE adds a second oscillator, the two spread symmetrically below and above
     // the note so it stays in tune (both then at 0.6); SUB a square one octave down, NOISE white
     // noise. Parts that are off cost nothing per sample.
-    const bool detuneOn = (p.detune > 0);
+    const bool detuneOn = (p.detune > 0) && (p.wave != kPluck) && (p.wave != kRing) && (p.wave != kFold);  // one oscillator for these
     const float spread = (static_cast<float>(p.detune) / 100.0f) * kMaxDetuneCents * 0.0005778f;  // ~ln(2)/1200 per cent
     const float dt1 = detuneOn ? dt * (1.0f - spread) : dt;
     const float dt2 = dt * (1.0f + spread);
@@ -606,11 +728,22 @@ inline uint8_t render(Voice& v, const Params& rawParams, float* out, uint16_t co
 
     // FM (v2.05): the modulator runs at FM RATIO x the note; its depth (index) follows FM AMOUNT,
     // velocity and the FM DECAY envelope, ramped per sample so it never zips.
+    // RING / FOLD (v2.11) use the same envelope: RING its DEPTH, FOLD its drive into the folder.
     const bool fmOn = (p.wave == kFm);
+    const bool ringOn = (p.wave == kRing);
+    const bool foldOn = (p.wave == kFold);
     float fmStart = 0.0f, fmStep = 0.0f, dtMod = 0.0f;
-    if (fmOn) {
+    if (fmOn || ringOn || foldOn) {
         const float env = (p.fmDecay >= kMaxParam) ? 1.0f : v.fmEnv;
-        const float target = fmIndexFor(p.fmAmount) * (0.6f + (0.4f * v.velocity)) * env;
+        const float vel = 0.6f + (0.4f * v.velocity);
+        float target;
+        if (fmOn) {
+            target = fmIndexFor(p.fmAmount) * vel * env;
+        } else if (ringOn) {
+            target = (static_cast<float>(p.fmAmount) / 100.0f) * env;
+        } else {
+            target = 1.0f + ((foldDriveFor(p.fmAmount) - 1.0f) * vel * env);
+        }
         fmStart = v.fmIndex;
         fmStep = (target - fmStart) / static_cast<float>(count);
         v.fmIndex = target;
@@ -619,11 +752,76 @@ inline uint8_t render(Voice& v, const Params& rawParams, float* out, uint16_t co
         if (dtMod > 0.45f) dtMod = 0.45f;
     }
 
+    // 2a. DRUM (v2.10): the drum model replaces oscillators and the AMP page (a hit has its own
+    // envelopes and always plays to its end); filter, its envelope, DRIVE and the LFO still apply.
+    if (isDrum(p.wave)) {
+        if (v.drumTrigger) {
+            v.drumTrigger = false;
+            const float noteRatio = v.incrementTarget * sampleRate / kC4Hz;
+            v.drum.rng ^= v.noiseState;  // start() moved it on: a new seed for VARIANCE
+            drum::trigger(v.drum, drumModel(p.wave), p.drum, noteRatio, v.velocity, sampleRate);
+        }
+        drum::block(v.drum, pitchRatio);
+        for (uint16_t i = 0; i < count; i++) {
+            const float osc = drum::tick(v.drum);
+            const float x = softClip((osc * drive) - (k * v.s4));
+            v.s1 += g * (x - v.s1);
+            v.s2 += g * (v.s1 - v.s2);
+            v.s3 += g * (v.s2 - v.s3);
+            v.s4 += g * (v.s3 - v.s4);
+            const float filtered = (p.filterType == kLowPass24) ? v.s4 : (((wx * x) + (w1 * v.s1) + (w2 * v.s2) + (w4 * v.s4)) * typeGain);
+            float y = filtered * makeup * kDrumLevel;
+            if (postDriveOn) y += postWet * ((saturate(y * postGain) * postNorm) - y);
+            out[i] = y * v.gain * (lfoGainStart + (lfoGainStep * static_cast<float>(i + 1)));
+        }
+        // The gate only matters for MIDI (Note Off); the hit itself rings on.
+        if (v.gateLeft > 0) {
+            v.gateLeft = (v.gateLeft > count) ? (v.gateLeft - count) : 0;
+            if (v.gateLeft == 0) events |= kGateEnded;
+        }
+        if (drum::finished(v.drum)) {
+            if (v.gateLeft > 0) events |= kGateEnded;
+            v.gateLeft = 0;
+            v.amp = 0.0f;  // -> 3. END OF NOTE below
+        } else {
+            v.amp = 1.0f;
+        }
+    } else {
+    v.drumTrigger = false;
+
+    // PLUCK (v2.11): the string replaces the oscillators (SUB and NOISE still add); a new note
+    // picks it. Without a delay line the WAVE plays as a saw (oscillator() default).
+    const bool pluckOn = (p.wave == kPluck) && (v.pluck.buf != nullptr);
+    float pluckDelay = 0.0f, pluckGain = 0.0f, pluckA = 0.0f;
+    if (pluckOn) {
+        if (v.pluck.trigger) {
+            const float notePeriod = pluck::period(v.incrementTarget);
+            pluck::pick(v.pluck, notePeriod, p.fmAmount, p.fmRatio, v.velocity, v.noiseState ^ 0xA5A5A5A5u);
+        }
+        pluckDelay = pluck::period(dt);
+        pluckA = pluck::loopCoef(p.fmAmount);
+        pluckGain = pluck::loopGain(pluck::sustainSeconds(p.fmDecay), pluckDelay, sampleRate);
+    } else {
+        v.pluck.trigger = false;
+    }
+
     // 2. SAMPLE LOOP
     for (uint16_t i = 0; i < count; i++) {
         float modulation = 0.0f;
         float osc;
-        if (fmOn) {
+        if (pluckOn) {
+            osc = pluck::tick(v.pluck, pluckDelay, pluckGain, pluckA) * kPluckLevel;
+        } else if (ringOn) {
+            osc = ringSample(v.phase, v.phaseMod, fmStart + (fmStep * static_cast<float>(i + 1))) * mainLevel;
+            v.phaseMod += dtMod;
+            if (v.phaseMod >= 1.0f) v.phaseMod -= 1.0f;
+        } else if (foldOn) {
+            const float y = foldWave((oscillator(kSine, v.phase, 0.0f) * (fmStart + (fmStep * static_cast<float>(i + 1)))) + foldBias(p.fmRatio));
+            const float hp = y - v.dcX + (0.995f * v.dcY);  // DC blocker
+            v.dcX = y;
+            v.dcY = hp;
+            osc = hp * mainLevel;
+        } else if (fmOn) {
             modulation = oscillator(kSine, v.phaseMod, 0.0f) * (fmStart + (fmStep * static_cast<float>(i + 1)));
             v.phaseMod += dtMod;
             if (v.phaseMod >= 1.0f) v.phaseMod -= 1.0f;
@@ -633,7 +831,7 @@ inline uint8_t render(Voice& v, const Params& rawParams, float* out, uint16_t co
         }
         v.phase += dt1;
         if (v.phase >= 1.0f) v.phase -= 1.0f;
-        if (detuneOn) {
+        if (detuneOn && !pluckOn) {
             osc += (fmOn ? fmCarrier(v.phase2, modulation) : voiceOscillator(v, p.wave, v.phase2, dt2)) * 0.6f;
             v.phase2 += dt2;
             if (v.phase2 >= 1.0f) v.phase2 -= 1.0f;
@@ -671,6 +869,7 @@ inline uint8_t render(Voice& v, const Params& rawParams, float* out, uint16_t co
         if (postDriveOn) y += postWet * ((saturate(y * postGain) * postNorm) - y);
         out[i] = y * v.amp * v.gain * (lfoGainStart + (lfoGainStep * static_cast<float>(i + 1)));
     }
+    }  // not a drum
 
     // Between notes: idle voices are not rendered, so the controller calls advanceLfo() for them.
 
@@ -679,6 +878,7 @@ inline uint8_t render(Voice& v, const Params& rawParams, float* out, uint16_t co
         const float phase = v.phase, phase2 = v.phase2, phaseSub = v.phaseSub;
         const float pitch = v.incrementTarget;  // where the note ended up (after any glide)
         const uint32_t noiseState = v.noiseState;
+        const uint32_t drumRng = v.drum.rng;  // VARIANCE keeps drawing new values
         const float lfoPhase = v.lfoPhase, lfoHold = v.lfoHold, lfoSmooth = v.lfoSmooth, lfoGain = v.lfoGain;
         stop(v);
         v.lfoPhase = lfoPhase;  // the LFO keeps its place for the next note (FREE)
@@ -689,6 +889,7 @@ inline uint8_t render(Voice& v, const Params& rawParams, float* out, uint16_t co
         v.phase2 = phase2;
         v.phaseSub = phaseSub;
         v.noiseState = noiseState;
+        v.drum.rng = drumRng;
         v.increment = pitch;  // GLIDE on the next note starts here
         v.incrementTarget = pitch;
         events |= kVoiceEnded;

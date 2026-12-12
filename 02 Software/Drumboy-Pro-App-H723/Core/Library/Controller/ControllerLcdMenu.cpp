@@ -2,6 +2,8 @@
 // Part of class Controller (declared in Controller.h); split out of Controller.cpp.
 
 #include "Controller.h"
+#include "FlowGraph.h"
+#include "Panel.h"
 
 /* Lcd Main Menu Functions ---------------------------------------------------*/
 
@@ -1355,8 +1357,22 @@ void Controller::lcd_drawRhythm_BarData() {
     lcd_setMenuDataState(WHITE);
 
     // 2. VALUE DRAW
-    // Draw current bar value.
-    lcd.drawText(kNumberDataLibrary[rhythm.bar].nameLongR, kMenuDataTextSize, kMenuDataX[2], kMenuDataY[2]);
+    // Draw current bar value; v2.11: with a LOOP (ADD + BAR) also the looped bars, "8  L3-4".
+    if ((loopBars > 0) && (barInterval > 0)) {
+        char text[16];
+        snprintf(text, sizeof(text), "%2u  L%u-%u", static_cast<unsigned>(rhythm.bar & 15), static_cast<unsigned>((loopStartInterval / barInterval + 1) & 15),
+                 static_cast<unsigned>((loopEndInterval / barInterval) & 15));
+        char field[11];
+        const size_t n = strnlen(text, 10);
+        memset(field, ' ', 10 - n);
+        memcpy(field + 10 - n, text, n);
+        field[10] = 0;
+        lcd.setForeColor(kAccentColor);
+        lcd.drawText(field, kMenuDataTextSize, kMenuDataX[2], kMenuDataY[2]);
+        lcd.setForeColor(WHITE);
+    } else {
+        lcd.drawText(kNumberDataLibrary[rhythm.bar].nameLongR, kMenuDataTextSize, kMenuDataX[2], kMenuDataY[2]);
+    }
 
     // 3. LOCK INDICATOR DRAW
     // Draw LOCK status with active/inactive color.
@@ -1404,6 +1420,8 @@ void Controller::lcd_drawMetroMenu() {
     lcd.drawText(kHeaderVolume, kMenuHeaderTextSize, kMenuHeaderX[3], kMenuHeaderY[3]);
     lcd.drawText(kHeaderPreview, kMenuHeaderTextSize, kMenuHeaderX[4], kMenuHeaderY[4]);
     lcd.drawText(kHeaderPreviewLevel, kMenuHeaderTextSize, kMenuHeaderX[5], kMenuHeaderY[5]);
+    lcd.drawText(kHeaderSwing, kMenuHeaderTextSize, kMenuHeaderX[6], kMenuHeaderY[6]);
+    lcd.drawText(kHeaderSwingGrid, kMenuHeaderTextSize, kMenuHeaderX[7], kMenuHeaderY[7]);
 
     // 4. SIGN/UNIT DRAW
     // Draw unit/sign text for each parameter slot.
@@ -1414,6 +1432,8 @@ void Controller::lcd_drawMetroMenu() {
     lcd.drawText("  %", kMenuSignTextSize, kMenuSignBoxX[3], kMenuSignBoxY[3]);
     lcd.drawText("   ", kMenuSignTextSize, kMenuSignBoxX[4], kMenuSignBoxY[4]);
     lcd.drawText("  %", kMenuSignTextSize, kMenuSignBoxX[5], kMenuSignBoxY[5]);
+    lcd.drawText("  %", kMenuSignTextSize, kMenuSignBoxX[6], kMenuSignBoxY[6]);
+    lcd.drawText("   ", kMenuSignTextSize, kMenuSignBoxX[7], kMenuSignBoxY[7]);
 
     // 5. DATA DRAW
     // Draw metronome parameter values.
@@ -1423,6 +1443,22 @@ void Controller::lcd_drawMetroMenu() {
     lcd_drawMetro_VolumeData();
     lcd_drawMetro_PreviewData();
     lcd_drawMetro_PreviewLevelData();
+    lcd_drawMetro_SwingData();
+    lcd_drawMetro_SwingGridData();
+}
+
+void Controller::lcd_drawMetro_SwingData() {
+    /// @brief Draws SWING (knob 7): 50 % = straight.
+
+    lcd_setMenuDataState(WHITE);
+    lcd.drawText(kNumberDataLibrary[rhythm.swing].nameLongR, kMenuDataTextSize, kMenuDataX[6], kMenuDataY[6]);
+}
+
+void Controller::lcd_drawMetro_SwingGridData() {
+    /// @brief Draws SWING GRID (knob 8).
+
+    lcd_setMenuDataState(WHITE);
+    lcd.drawText(swing::kGridNames[(rhythm.swingGrid < swing::kGridCount) ? rhythm.swingGrid : swing::kInitialGrid], kMenuDataTextSize, kMenuDataX[7], kMenuDataY[7]);
 }
 
 void Controller::lcd_drawMetro_PreviewData() {
@@ -3845,10 +3881,27 @@ void Controller::lcd_drawSynthPage(uint8_t layerNum_) {
 
     // 3. HEADERS + SIGNS (LEVEL/PITCH draw their own sign: the LFO assigned with ADD + knob)
     for (uint8_t i = 0; i < 6; i++) {
-        const EncoderFunc f = kEncoderSynthFunction[page][slots[i]];
+        const EncoderFunc f = synthFunctionAt(page, slots[i]);
         if (f == ENC_FNC_NONE) continue;
         lcd_setMenuHeaderState(kAccentColor);
-        lcd.drawText(kEncoderFuncDataLibrary[f].funcHeader, kMenuHeaderTextSize, kMenuHeaderX[slots[i]], kMenuHeaderY[slots[i]]);
+        if ((f == ENC_DRUM_A) || (f == ENC_DRUM_B) || (f == ENC_DRUM_C)) {
+            // v2.10: the SHAPE knobs are named by the drum model (PUNCH, WIRES, METAL...).
+            const drum::ModelInfo& m = drum::kModels[synth::drumModel(layerLibrary[layerNum_].synth.wave)];
+            char header[kMenuHeaderTextSize + 1];
+            snprintf(header, sizeof(header), "%-10.10s", m.knob[f - ENC_DRUM_A]);
+            lcd.drawText(header, kMenuHeaderTextSize, kMenuHeaderX[slots[i]], kMenuHeaderY[slots[i]]);
+        } else if (((f == ENC_SYNTH_FM_RATIO) || (f == ENC_SYNTH_FM_AMOUNT) || (f == ENC_SYNTH_FM_DECAY)) &&
+                   synth::usesModKnobs(layerLibrary[layerNum_].synth.wave) && (layerLibrary[layerNum_].synth.wave != synth::kFm)) {
+            // v2.11 PLUCK / RING / FOLD: the FM knobs play their own sound
+            static const char* const kModHeader[3][3] = {{"PICK      ", "BRIGHT    ", "SUSTAIN   "},
+                                                         {"RATIO     ", "DEPTH     ", "DECAY     "},
+                                                         {"SYMMETRY  ", "FOLD      ", "DECAY     "}};
+            const uint8_t w = layerLibrary[layerNum_].synth.wave;
+            const uint8_t row = (w == synth::kPluck) ? 0 : ((w == synth::kRing) ? 1 : 2);
+            lcd.drawText(kModHeader[row][f - ENC_SYNTH_FM_RATIO], kMenuHeaderTextSize, kMenuHeaderX[slots[i]], kMenuHeaderY[slots[i]]);
+        } else {
+            lcd.drawText(kEncoderFuncDataLibrary[f].funcHeader, kMenuHeaderTextSize, kMenuHeaderX[slots[i]], kMenuHeaderY[slots[i]]);
+        }
         if ((f == ENC_INST_0_LEVEL) || (f == ENC_INST_0_PITCH)) continue;
         lcd_setMenuSignState(kAccentColor);
         lcd.drawText(kEncoderFuncDataLibrary[f].sign, kMenuSignTextSize, kMenuSignBoxX[slots[i]], kMenuSignBoxY[slots[i]]);
@@ -3856,7 +3909,7 @@ void Controller::lcd_drawSynthPage(uint8_t layerNum_) {
 
     // 4. VALUES + DISPLAY
     for (uint8_t i = 0; i < 6; i++) {
-        const EncoderFunc f = kEncoderSynthFunction[page][slots[i]];
+        const EncoderFunc f = synthFunctionAt(page, slots[i]);
         if (f == ENC_INST_0_LEVEL) {
             lcd_drawLayerInst_LevelData(layerNum_);
         } else if (f == ENC_INST_0_PITCH) {
@@ -3880,7 +3933,7 @@ void Controller::lcd_drawSynthData(uint8_t slot_) {
     if (!synthInstPageActive() || (slot_ >= 8)) return;
     const uint8_t page = synthPageNow();
     if (page == SYNTH_PAGE_ROUTING) return;
-    const EncoderFunc f = kEncoderSynthFunction[page][slot_];
+    const EncoderFunc f = synthFunctionAt(page, slot_);
     const synth::Params p = synth::sanitize(layerLibrary[selectedLayerNum].synth);
     const char* name = nullptr;  // a word, or nullptr for a number
     uint8_t value = 0;
@@ -3927,14 +3980,26 @@ void Controller::lcd_drawSynthData(uint8_t slot_) {
         case ENC_SYNTH_AMP_DECAY: value = p.ampDecay; break;
         case ENC_SYNTH_SUSTAIN: value = p.sustain; break;
         case ENC_SYNTH_RELEASE: value = p.release; break;
-        // MOD page (v2.05)
+        // MOD page (v2.05; v2.11 PLUCK: PICK position along the string, BRIGHT, SUSTAIN in seconds)
         case ENC_SYNTH_FM_RATIO:
-            snprintf(buffer, sizeof(buffer), "%s:1", synth::kFmRatioNames[p.fmRatio]);
+            if (p.wave == synth::kPluck) {
+                snprintf(buffer, sizeof(buffer), "%d%%", static_cast<int>(pluck::kPick[p.fmRatio & 15] * 100.0f + 0.5f));
+            } else if (p.wave == synth::kFold) {
+                snprintf(buffer, sizeof(buffer), "%d%%", (static_cast<int>(p.fmRatio) * 100 + 7) / 15);  // SYMMETRY
+            } else {
+                snprintf(buffer, sizeof(buffer), "%s:1", synth::kFmRatioNames[p.fmRatio]);
+            }
             name = buffer;
             break;
         case ENC_SYNTH_FM_AMOUNT: value = p.fmAmount; break;
         case ENC_SYNTH_FM_DECAY:
-            if (p.fmDecay >= synth::kMaxParam) name = "HOLD";
+            if (p.wave == synth::kPluck) {
+                const int tenths = static_cast<int>(pluck::sustainSeconds(p.fmDecay) * 10.0f + 0.5f);
+                snprintf(buffer, sizeof(buffer), "%d.%d S", tenths / 10, tenths % 10);
+                name = buffer;
+            } else if (p.fmDecay >= synth::kMaxParam) {
+                name = "HOLD";
+            }
             value = p.fmDecay;
             break;
         case ENC_SYNTH_PITCH_ENV:
@@ -3945,6 +4010,34 @@ void Controller::lcd_drawSynthData(uint8_t slot_) {
         case ENC_SYNTH_FILT_ATTACK:
             if (p.filterAttack == 0) name = "OFF";
             value = p.filterAttack;
+            break;
+        // DRUM / SHAPE pages (v2.10)
+        case ENC_DRUM_TUNE: {
+            // semitones from the model's natural pitch (0.48 per step)
+            const int tenths = ((static_cast<int>(p.drum.tune) - 50) * 48 + ((p.drum.tune >= 50) ? 5 : -5)) / 10;
+            const int whole = (tenths < 0 ? -tenths : tenths) / 10;
+            snprintf(buffer, sizeof(buffer), "%c%d.%d", (tenths < 0) ? '-' : ((tenths > 0) ? '+' : ' '), whole, (tenths < 0 ? -tenths : tenths) % 10);
+            name = buffer;
+            break;
+        }
+        case ENC_DRUM_DECAY: value = p.drum.decay; break;
+        case ENC_DRUM_TONE: value = p.drum.tone; break;
+        case ENC_DRUM_SNAP: value = p.drum.snap; break;
+        case ENC_DRUM_A: value = p.drum.a; break;
+        case ENC_DRUM_B: value = p.drum.b; break;
+        case ENC_DRUM_C: value = p.drum.c; break;
+        case ENC_DRUM_VARIANCE:
+            if (p.drum.variance == 0) name = "OFF";
+            value = p.drum.variance;
+            break;
+        case ENC_DRUM_ACCENT: value = p.drum.accent; break;
+        case ENC_DRUM_CHOKE:
+            if (p.drum.choke == 0) {
+                name = "OFF";
+            } else {
+                snprintf(buffer, sizeof(buffer), "GROUP %u", static_cast<unsigned>(p.drum.choke));
+                name = buffer;
+            }
             break;
         default: return;  // empty slot, or LEVEL/PITCH (drawn by their own functions)
     }
@@ -3988,7 +4081,11 @@ void Controller::lcd_drawSynthSoundGraph() {
     lcd.drawText(name, strlen(name), kBeatGraphStartX, kBeatGraphStartY + 14);
 
     // A one-line summary of what it is made of.
-    snprintf(line, sizeof(line), "%s %s  CUT %d  RES %d", synth::kWaveNames[p.wave], synth::kFilterTypeNames[p.filterType], p.cutoff, p.resonance);
+    if (synth::isDrum(p.wave)) {  // v2.10
+        snprintf(line, sizeof(line), "DRUM %s  DECAY %d  TONE %d", synth::kWaveNames[p.wave], p.drum.decay, p.drum.tone);
+    } else {
+        snprintf(line, sizeof(line), "%s %s  CUT %d  RES %d", synth::kWaveNames[p.wave], synth::kFilterTypeNames[p.filterType], p.cutoff, p.resonance);
+    }
     lcd.setFont(FONT_05x07);
     lcd.setForeColor(GRAY_50);
     lcd.drawText(line, strlen(line), kBeatGraphStartX, kBeatGraphStartY + 32);
@@ -4101,15 +4198,79 @@ void Controller::lcd_drawSynthLfoGraph() {
     synthLfoCursorX = -1;  // the graph was redrawn: no old cursor to erase
 }
 
+void Controller::lcd_drawPluckGraph(uint8_t page_) {
+    /// @brief OSC / MOD page with WAVE = PLUCK (v2.11): one picked note (C4) by the real string
+    /// engine, without filter and AMP, at a reduced rate, drawn as its outline over its ring time
+    /// (at most 4 s), with PICK and the time on the right and a hint (or the last message) below.
+
+    const synth::Params p = synth::sanitize(layerLibrary[selectedLayerNum].synth);
+    const float ring = pluck::sustainSeconds(p.fmDecay);
+    const float seconds = (ring > 4.0f) ? 4.0f : ring;
+    char info[32];
+    snprintf(info, sizeof(info), "PLUCK  PICK %d%%  %d.%d S", static_cast<int>(pluck::kPick[p.fmRatio & 15] * 100.0f + 0.5f),
+             static_cast<int>(ring * 10.0f + 0.5f) / 10, static_cast<int>(ring * 10.0f + 0.5f) % 10);
+    lcd.setFont(FONT_05x07);
+    lcd.setAlignment(RIGHT);
+    lcd.setForeColor(GRAY_75);
+    lcd.drawText(info, static_cast<uint8_t>(strlen(info)), kBeatGraphEndX, kBeatGraphStartY + 2);
+    lcd.setAlignment(LEFT);
+
+    const uint16_t top = kBeatGraphStartY + 12;
+    const uint16_t bottom = kBeatGraphEndY - 10;
+    const uint16_t mid = top + ((bottom - top) / 2);
+    const float half = static_cast<float>((bottom - top) / 2);
+    // About 24000 samples (a few ms), at a rate that keeps C4 inside the delay line.
+    float rate = 24000.0f / seconds;
+    if (rate > kAudioSampleRate) rate = kAudioSampleRate;
+    if (rate < 3000.0f) rate = 3000.0f;
+    pluck::State st;
+    st.buf = reinterpret_cast<float*>(RAM_PLUCK_ADDRESS + (kLayerLibrarySize * kPluckBufferBytes));  // the graph's own line
+    memset(st.buf, 0, kPluckBufferBytes);
+    const float period = pluck::period(synth::kC4Hz / rate);
+    pluck::pick(st, period, p.fmAmount, p.fmRatio, 1.0f, 0x1234567u);  // the same picture every time
+    const float a = pluck::loopCoef(p.fmAmount);
+    const float gain = pluck::loopGain(ring, period, rate);
+    const uint32_t total = static_cast<uint32_t>(seconds * rate);
+    lcd.setForeColor(GRAY_25);
+    lcd.drawHLine(kBeatGraphStartX, mid, kBeatGraphWidth);
+    lcd.setForeColor(kAccentColor);
+    uint32_t done = 0;
+    for (uint16_t x = 0; x < kBeatGraphWidth; x++) {
+        const uint32_t until = (static_cast<uint32_t>(x) + 1) * total / kBeatGraphWidth;
+        float lo = 0.0f, hi = 0.0f;
+        while (done < until) {
+            const float y = pluck::tick(st, period, gain, a) * 0.8f;
+            if (y < lo) lo = y;
+            if (y > hi) hi = y;
+            done++;
+        }
+        if (hi > 1.0f) hi = 1.0f;
+        if (lo < -1.0f) lo = -1.0f;
+        const uint16_t y0 = static_cast<uint16_t>(mid - static_cast<int>(hi * half));
+        const uint16_t y1 = static_cast<uint16_t>(mid - static_cast<int>(lo * half));
+        lcd.drawVLine(kBeatGraphStartX + x, y0, static_cast<uint16_t>(y1 - y0 + 1));
+    }
+
+    const char* hint = (page_ == SYNTH_PAGE_MOD) ? "SLIDE GLIDES THE STRING ON" : "MOD PAGE: PICK  BRIGHT  SUSTAIN";
+    const bool status = (synthStatus[0] != 0);
+    const char* text = status ? synthStatus : hint;
+    lcd.setForeColor(status ? kAccent2Color : GRAY_50);
+    lcd.drawText(text, static_cast<uint8_t>(strlen(text)), kBeatGraphStartX, kBeatGraphEndY - 6);
+}
+
 void Controller::lcd_drawSynthModGraph() {
     /// @brief MOD page (v2.05): on the left one cycle of the FM wave at its full depth (or a
     /// hint that FM needs WAVE = FM), on the right the pitch drop (gold) and the filter
     /// envelope's rise (grey) over the first half second.
 
     const synth::Params p = synth::sanitize(layerLibrary[selectedLayerNum].synth);
-    const bool fm = (p.wave == synth::kFm);
+    const bool fm = (p.wave == synth::kFm) || (p.wave == synth::kRing) || (p.wave == synth::kFold);  // v2.11: RING / FOLD too
     char info[32];
-    if (fm) {
+    if (p.wave == synth::kRing) {
+        snprintf(info, sizeof(info), "RING %s:1  DEPTH %d", synth::kFmRatioNames[p.fmRatio], p.fmAmount);
+    } else if (p.wave == synth::kFold) {
+        snprintf(info, sizeof(info), "FOLD %d  SYM %d%%", p.fmAmount, (static_cast<int>(p.fmRatio) * 100 + 7) / 15);
+    } else if (fm) {
         snprintf(info, sizeof(info), "FM %s:1  DEPTH %d", synth::kFmRatioNames[p.fmRatio], p.fmAmount);
     } else {
         snprintf(info, sizeof(info), "FM: SET WAVE TO FM (OSC)");
@@ -4135,7 +4296,10 @@ void Controller::lcd_drawSynthModGraph() {
         int previous = -1;
         for (uint16_t x = 0; x < half - 6; x++) {
             const float t = static_cast<float>(x) / static_cast<float>(half - 6);
-            const int y = mid - static_cast<int>(synth::fmShape(t, p.fmRatio, index) * (height / 2 - 1));
+            float s = synth::fmShape(t, p.fmRatio, index);
+            if (p.wave == synth::kRing) s = synth::ringShape(t, p.fmRatio, static_cast<float>(p.fmAmount) / 100.0f);
+            if (p.wave == synth::kFold) s = synth::foldShape(t, p.fmRatio, synth::foldDriveFor(p.fmAmount));
+            const int y = mid - static_cast<int>(s * (height / 2 - 1));
             if (previous < 0) previous = y;
             const int y0 = (y < previous) ? y : previous;
             const int y1 = (y < previous) ? previous : y;
@@ -4170,6 +4334,73 @@ void Controller::lcd_drawSynthModGraph() {
         lcd.setForeColor(GRAY_50);
         lcd.drawText("PITCH ENV / FILT ATK OFF", 24, x0, top + (height / 2) - 3);
     }
+}
+
+void Controller::lcd_drawDrumGraph(uint8_t page_) {
+    /// @brief DRUM / SHAPE page (v2.10): one hit of the sound, computed by the real drum engine
+    /// (without filter and LFO) at a reduced rate and drawn as its waveform outline, with the model
+    /// and length on the right and what ADD / CLEAR do at the bottom.
+
+    const synth::Params p = synth::sanitize(layerLibrary[selectedLayerNum].synth);
+    const uint8_t model = synth::drumModel(p.wave);
+    const float seconds = drum::displaySeconds(model, p.drum);
+    char info[32];
+    snprintf(info, sizeof(info), "%s  %d MS", drum::kModels[model].name, static_cast<int>(seconds * 1000.0f + 0.5f));
+    lcd.setFont(FONT_05x07);
+    lcd.setAlignment(RIGHT);
+    lcd.setForeColor(GRAY_75);
+    lcd.drawText(info, static_cast<uint8_t>(strlen(info)), kBeatGraphEndX, kBeatGraphStartY + 2);
+    lcd.setAlignment(LEFT);
+
+    const uint16_t top = kBeatGraphStartY + 12;
+    const uint16_t bottom = kBeatGraphEndY - 10;
+    const uint16_t mid = top + ((bottom - top) / 2);
+    const float half = static_cast<float>((bottom - top) / 2);
+    // About 20000 samples at most (a few ms of CPU), but never above the real rate.
+    float rate = 20000.0f / seconds;
+    if (rate > kAudioSampleRate) rate = kAudioSampleRate;
+    if (rate < 4000.0f) rate = 4000.0f;
+    drum::State st;
+    st.rng = 0x1234567u;  // the same picture every time (VARIANCE is not drawn)
+    drum::Settings shown = p.drum;
+    shown.variance = 0;
+    drum::trigger(st, model, shown, 1.0f, 1.0f, rate);
+    const uint32_t total = static_cast<uint32_t>(seconds * rate);
+    lcd.setForeColor(GRAY_25);
+    lcd.drawHLine(kBeatGraphStartX, mid, kBeatGraphWidth);
+    lcd.setForeColor(kAccentColor);
+    uint32_t done = 0;
+    for (uint16_t x = 0; x < kBeatGraphWidth; x++) {
+        const uint32_t until = (static_cast<uint32_t>(x) + 1) * total / kBeatGraphWidth;
+        float lo = 0.0f, hi = 0.0f;
+        while (done < until) {
+            const float y = drum::tick(st) * 0.85f;
+            if (y < lo) lo = y;
+            if (y > hi) hi = y;
+            done++;
+        }
+        if (hi > 1.0f) hi = 1.0f;
+        if (lo < -1.0f) lo = -1.0f;
+        const uint16_t y0 = static_cast<uint16_t>(mid - static_cast<int>(hi * half));
+        const uint16_t y1 = static_cast<uint16_t>(mid - static_cast<int>(lo * half));
+        lcd.drawVLine(kBeatGraphStartX + x, y0, static_cast<uint16_t>(y1 - y0 + 1));
+    }
+
+    char line[44];
+    if (page_ == SYNTH_PAGE_MOD) {
+        if (p.drum.choke > 0) {
+            snprintf(line, sizeof(line), "CHOKE %u: CUTS LAYERS OF GROUP %u", static_cast<unsigned>(p.drum.choke), static_cast<unsigned>(p.drum.choke));
+        } else {
+            snprintf(line, sizeof(line), "ADD: RANDOM %s  TAP: VARY", drum::kModels[model].name);
+        }
+    } else {
+        snprintf(line, sizeof(line), "ADD: RANDOM %s  TAP: VARY", drum::kModels[model].name);
+    }
+    // The last message (RANDOM KICK, DRUM: FILTER OPENED...) instead of the hint, until a knob moves.
+    const bool status = (synthStatus[0] != '\0');
+    const char* text = status ? synthStatus : line;
+    lcd.setForeColor(status ? kAccent2Color : GRAY_50);
+    lcd.drawText(text, static_cast<uint8_t>(strlen(text)), kBeatGraphStartX, kBeatGraphEndY - 6);
 }
 
 void Controller::lcd_updateSynthLfoCursor() {
@@ -4207,10 +4438,27 @@ void Controller::lcd_drawSynthGraph() {
     lcd.setFont(FONT_05x07);
     lcd.setAlignment(LEFT);
     lcd.setForeColor(GRAY_75);
+    const bool drumPage = synth::isDrum(p.wave) && ((page == SYNTH_PAGE_OSC) || (page == SYNTH_PAGE_MOD));
     if (page != SYNTH_PAGE_SOUND) {
         char title[24];
-        snprintf(title, sizeof(title), "SYNTH  %s", kSynthPageNames[page]);
+        snprintf(title, sizeof(title), "SYNTH  %s", drumPage ? kDrumPageNames[(page == SYNTH_PAGE_MOD) ? 1 : 0] : kSynthPageNames[page]);
         lcd.drawText(title, strlen(title), kBeatGraphStartX, kBeatGraphStartY + 2);
+    }
+    if (drumPage) {
+        lcd_drawDrumGraph(page);
+        return;
+    }
+    if ((p.wave == synth::kPluck) && ((page == SYNTH_PAGE_OSC) || (page == SYNTH_PAGE_MOD))) {
+        lcd_drawPluckGraph(page);  // v2.11
+        return;
+    }
+    if ((page == SYNTH_PAGE_AMP) && synth::isDrum(p.wave)) {
+        // v2.10: a drum has its own envelopes; the AMP page does not change it.
+        lcd.setForeColor(kAccent2Color);
+        lcd.drawText("DRUMS IGNORE THE AMP PAGE", 25, kBeatGraphStartX, kBeatGraphStartY + 20);
+        lcd.setForeColor(GRAY_50);
+        lcd.drawText("LENGTH: DECAY ON THE DRUM PAGE", 30, kBeatGraphStartX, kBeatGraphStartY + 32);
+        return;
     }
     switch (page) {
         case SYNTH_PAGE_SOUND:
@@ -4257,7 +4505,16 @@ void Controller::lcd_drawSynthGraph() {
             float t = (2.0f * x) / kBeatGraphWidth;
             t -= static_cast<float>(static_cast<int>(t));
             // FM (v2.05): the shape at its full depth (how bright the attack is).
-            float s = (p.wave == synth::kFm) ? synth::fmShape(t, p.fmRatio, synth::fmIndexFor(p.fmAmount)) : synth::voiceOscillator(shape, p.wave, t, 0.0f);
+            float s;
+            if (p.wave == synth::kFm) {
+                s = synth::fmShape(t, p.fmRatio, synth::fmIndexFor(p.fmAmount));
+            } else if (p.wave == synth::kRing) {  // v2.11: at its full depth
+                s = synth::ringShape(t, p.fmRatio, static_cast<float>(p.fmAmount) / 100.0f);
+            } else if (p.wave == synth::kFold) {
+                s = synth::foldShape(t, p.fmRatio, synth::foldDriveFor(p.fmAmount));
+            } else {
+                s = synth::voiceOscillator(shape, p.wave, t, 0.0f);
+            }
             if (s > 1.0f) s = 1.0f;
             if (s < -1.0f) s = -1.0f;
             const int y = mid - static_cast<int>(s * (height / 2 - 1));
@@ -4588,3 +4845,300 @@ void Controller::lcd_drawLayerSong_BeatFillGraphData(uint8_t layerNum_) {
     }
 }
 
+
+/* Center panel views (v2.11) -------------------------------------------------*/
+// Built here next to the menus that show the same values.
+
+namespace {
+
+// "   LOWPASS" -> "LOWPASS"
+void trimmed(char* out, size_t n, const char* in) {
+    while (*in == ' ') in++;
+    size_t i = 0;
+    for (; ((i + 1) < n) && (in[i] != 0); i++) out[i] = in[i];
+    if (n > 0) out[i] = 0;
+}
+
+float dbOfGain(float g) { return 20.0f * log10f((g > 1.0e-6f) ? g : 1.0e-6f); }
+
+void fillFilter(const Filter& f, panel::FilterView& o) {
+    o.active = (f.active && (f.type != FIL_OFF)) ? 1 : 0;
+    o.type = (f.type >= FIL_LPF && f.type <= FIL_BSF) ? f.type : panel::FILTER_LP;
+    o.slope = (f.slope <= 2) ? f.slope : 1;  // 6 / 12 / 24 dB
+    o.fc = static_cast<float>(kFilterFrequencyDataLibrary[f.frequency].data);
+    o.q = kFilterResonanceDataLibrary[f.resonance].data;
+    o.mix = static_cast<float>(f.wet) / 100.0f;
+    if (o.mix > 1.0f) o.mix = 1.0f;
+    o.env = 0.0f;
+}
+
+void fillEq(const Eq& eq, panel::EqView& o) {
+    o.active = eq.active ? 1 : 0;
+    o.band[0] = panel::EQ_BAND_LOWSHELF;
+    o.freq[0] = kEqFreqDataLibrary[eq.freqLowShelf].data;
+    o.gainDb[0] = kEqGainDataLibrary[eq.gainLowShelf].data;
+    o.q[0] = 0.707f;
+    for (uint8_t k = 0; k < 4; k++) {
+        o.band[1 + k] = panel::EQ_BAND_PEAK;
+        o.freq[1 + k] = kEqFreqDataLibrary[eq.freqPeak[k]].data;
+        o.gainDb[1 + k] = kEqGainDataLibrary[eq.gainPeak[k]].data;
+        o.q[1 + k] = kEqQDataLibrary[eq.q].data;
+    }
+    o.band[5] = panel::EQ_BAND_HIGHSHELF;
+    o.freq[5] = kEqFreqDataLibrary[eq.freqHighShelf].data;
+    o.gainDb[5] = kEqGainDataLibrary[eq.gainHighShelf].data;
+    o.q[5] = 0.707f;
+}
+
+void fillReverb(const Reverb& reverb, panel::ReverbView& o) {
+    o.active = reverb.active ? 1 : 0;
+    o.size = reverb.size / 100.0f;
+    o.decay = reverb.decay / 100.0f;
+    o.damping = reverb.damping / 100.0f;
+    o.predelayMs = kReverbPreDelayDataLibrary[reverb.preDelay].data * 1000.0f;
+    o.mix = (reverb.wet > 100 ? 100 : reverb.wet) / 100.0f;
+    o.lowCutHz = 0.0f;
+}
+
+void fillEffect(const Effect& e, float beatMs, panel::EffectView& o) {
+    const uint8_t type = (e.type < kSubEffectLibrarySize) ? e.type : 0;
+    o.active = e.active ? 1 : 0;
+    o.type = type;
+    o.mix = (e.wetFloat > 1.0f) ? 1.0f : ((e.wetFloat < 0.0f) ? 0.0f : e.wetFloat);
+    panel::EffectView& x = o;
+    switch (type) {
+        case EF_DELAY:
+            x.a = kDelayTimeDataLibrary[e.delay.aTime].data * beatMs;
+            x.b = e.delay.bLevel / 100.0f;
+            x.c = e.delay.cFeedback / 100.0f;
+            x.d = e.delay.dDamping / 100.0f;
+            break;
+        case EF_CHORUS:
+            x.a = kChorusTimeDataLibrary[e.chorus.aTime].data * 1000.0f;
+            x.b = kChorusFeedbackDataLibrary[e.chorus.bFeedback].data;
+            x.c = kChorusRateDataLibrary[e.chorus.cRate].data;
+            x.d = e.chorus.dDepth / 100.0f;
+            break;
+        case EF_FLANGER:
+            x.a = kFlangerTimeDataLibrary[e.flanger.aTime].data * 1000.0f;
+            x.b = kFlangerFeedbackDataLibrary[e.flanger.bFeedback].data;
+            x.c = kFlangerRateDataLibrary[e.flanger.cRate].data;
+            x.d = e.flanger.dWidth / 100.0f;
+            break;
+        case EF_PHASER:
+            x.a = kPhaserFreqDataLibrary[e.phaser.aStartFreq].data;
+            x.b = kPhaserFreqDataLibrary[e.phaser.bEndFreq].data;
+            x.c = kPhaserRateDataLibrary[e.phaser.cRate].data;
+            x.d = e.phaser.dFeedback / 100.0f;
+            break;
+        case EF_COMPRESSOR:
+            x.a = kCompressorThresholdDataLibrary[e.compressor.aThreshold].data;
+            x.b = kCompressorRateDataLibrary[e.compressor.bRate].data;
+            x.c = kCompressorAttackTimeDataLibrary[e.compressor.cAttackTime].data * 1000.0f;
+            x.d = kCompressorReleaseTimeDataLibrary[e.compressor.dReleaseTime].data * 1000.0f;
+            break;
+        case EF_EXPANDER:
+            x.a = kExpanderThresholdDataLibrary[e.expander.aThreshold].data;
+            x.b = kExpanderRateDataLibrary[e.expander.bRate].data;
+            x.c = kExpanderAttackTimeDataLibrary[e.expander.cAttackTime].data * 1000.0f;
+            x.d = kExpanderReleaseTimeDataLibrary[e.expander.dReleaseTime].data * 1000.0f;
+            break;
+        case EF_OVERDRIVE:
+            x.a = kOverdriveGainDataLibrary[e.overdrive.aGain].data;
+            x.b = kOverdriveThresholdDataLibrary[e.overdrive.bThreshold].data;
+            x.c = kOverdriveToneDataLibrary[e.overdrive.cTone].data;
+            x.d = e.overdrive.dDriveColor / 100.0f;
+            break;
+        case EF_DISTORTION:
+            x.a = kDistortionGainDataLibrary[e.distortion.aGain].data;
+            x.b = kDistortionThresholdDataLibrary[e.distortion.bThreshold].data;
+            x.c = kDistortionToneDataLibrary[e.distortion.cTone].data;
+            x.d = e.distortion.dAsym / 100.0f;
+            break;
+        case EF_BITCRUSHER:
+        default:
+            x.a = kBitcrusherResolutionDataLibrary[e.bitcrusher.aResolution].data;
+            x.b = kBitcrusherSampleRateDataLibrary[e.bitcrusher.bSampleRate].data;
+            x.c = kBitcrusherThresholdDataLibrary[e.bitcrusher.cThreshold].data;
+            x.d = e.bitcrusher.dSmooth;
+            break;
+    }
+}
+
+}  // namespace
+
+bool Controller::panel_buildView(panel::View& v) {
+    /// @brief The view of the current menu in physical units (Hz, dB, ms, 0..1).
+
+    panel::clearView(v);
+    v.kind = panel_kindForMenu();
+    const float beatMs = 60000.0f / static_cast<float>((rhythm.tempo > 0) ? rhythm.tempo : 120);
+    switch (v.kind) {
+        case panel::KIND_FILTER: {
+            const uint8_t n = (menu == FILTER_1_MENU) ? 1 : 0;
+            snprintf(v.title, sizeof(v.title), "FILTER %u", static_cast<unsigned>(n + 1));
+            fillFilter(filter[n], v.filter);
+            trimmed(v.name1, sizeof(v.name1), kFilterTypeDataLibrary[filter[n].type].nameLongR);
+            return true;
+        }
+        case panel::KIND_EQ: {
+            snprintf(v.title, sizeof(v.title), "EQ");
+            fillEq(eq, v.eq);
+            return true;
+        }
+        case panel::KIND_REVERB: {
+            snprintf(v.title, sizeof(v.title), "REVERB");
+            fillReverb(reverb, v.reverb);
+            return true;
+        }
+        case panel::KIND_LFO: {
+            const uint8_t n = (selectedLfoNum >= 0 && selectedLfoNum < kLfoLibrarySize) ? static_cast<uint8_t>(selectedLfoNum) : 0;
+            const Lfo& l = lfoLibrary[n];
+            snprintf(v.title, sizeof(v.title), "LFO %u", static_cast<unsigned>(n + 1));
+            trimmed(v.name1, sizeof(v.name1), kLfoTypeDataLibrary[l.type].nameLongR);
+            trimmed(v.name2, sizeof(v.name2), kLfoRateDataLibrary[l.rate].nameLongR);
+            v.lfo.active = l.active ? 1 : 0;
+            v.lfo.invert = l.invert ? 1 : 0;
+            v.lfo.cyclesPerBar = kLfoRateDataLibrary[l.rate].rate / 2.0f;  // the graph shows 2 bars
+            v.lfo.phase = static_cast<float>((l.phase <= kMaxLfoPhase) ? l.phase : 0) * 0.125f;  // 45 degree steps
+            v.lfo.shape = 0.5f;
+            v.lfo.jitter = 0.0f;
+            v.lfo.depth = l.depth / 100.0f;
+            v.lfo.holdSteps = 0;
+            v.lfo.tableLen = 0;
+            v.lfo.table = lfo_table(l.type, v.lfo.tableLen);  // ControllerLayer.cpp holds the only copy (64 KB)
+            return true;
+        }
+        case panel::KIND_MIXER: {
+            snprintf(v.title, sizeof(v.title), "MIXER");
+            v.mixer.masterDb = mixer.masterMute ? -99.0f : dbOfGain(kNumberDataLibrary[mixer.masterVolume].powMultiplier);
+            v.mixer.ceilDb = dbOfGain(kMixerLimiterDataLibrary[mixer.limiter].data);
+            v.mixer.hpDb = mixer.hpMute ? -99.0f : dbOfGain(kNumberDataLibrary[mixer.hpVolume].powMultiplier);
+            v.mixer.loDb = mixer.loMute ? -99.0f : dbOfGain(kNumberDataLibrary[mixer.loVolume].powMultiplier);
+            v.mixer.panLDb = dbOfGain(kNumberDataLibrary[kMixerPanDataLibrary[mixer.pan].left].powMultiplier);
+            v.mixer.panRDb = dbOfGain(kNumberDataLibrary[kMixerPanDataLibrary[mixer.pan].right].powMultiplier);
+            return true;
+        }
+        case panel::KIND_RHYTHM: {
+            snprintf(v.title, sizeof(v.title), "RHYTHM");
+            static const uint16_t kQuantTicks[] = {50, 100, 200, 400, 800, 1600, 3200};  // 1:64 .. 1:1 (800 = 1 beat)
+            v.rhythm.measure = rhythm.measure;
+            v.rhythm.bar = rhythm.bar;
+            v.rhythm.swing = rhythm.swing;  // v2.11
+            v.rhythm.loopStart = 1;  // v2.11 LOOP: the looped block
+            v.rhythm.loopEnd = rhythm.bar;
+            if ((loopBars > 0) && (barInterval > 0)) {
+                v.rhythm.loopStart = static_cast<uint8_t>(loopStartInterval / barInterval + 1);
+                v.rhythm.loopEnd = static_cast<uint8_t>(loopEndInterval / barInterval);
+            }
+            v.rhythm.swingTicks = swing::kGridTicks[(rhythm.swingGrid < swing::kGridCount) ? rhythm.swingGrid : swing::kInitialGrid];
+            v.rhythm.quantTicks = kQuantTicks[(rhythm.quantize < 7) ? rhythm.quantize : 2];
+            v.rhythm.tempo10 = static_cast<uint16_t>(rhythm.tempo * 10);
+            v.rhythm.playBeat = -1;
+            return true;
+        }
+        case panel::KIND_METRO: {
+            snprintf(v.title, sizeof(v.title), "METRONOME");
+            v.metro.mode = metronome.active ? 2 : 0;
+            v.metro.precountBars = metronome.precount ? 1 : 0;
+            v.metro.measure = rhythm.measure;
+            v.metro.rateDiv = 1;
+            v.metro.beatSkip = 0;
+            v.metro.volume = metronome.volume / 100.0f;
+            v.metro.accent = 0.5f;
+            return true;
+        }
+        case panel::KIND_SYNC: {
+            // IO menu: the four clock lanes over one bar, the role and the tempo, live squares
+            // while a sync pulse or MIDI clock comes in.
+            snprintf(v.title, sizeof(v.title), "SYNC");
+            const uint32_t now = HAL_GetTick();
+            const auto midiMode = [](uint8_t m) -> uint8_t {
+                if (m > 3) return 0;
+                return kIoMidiModeDataLibrary[m].clockEnabled ? 2 : ((m > 0) ? 1 : 0);  // 2: carries clock
+            };
+            v.sync.syncIn = io.syncIn;
+            v.sync.syncOut = io.syncOut;
+            v.sync.midiIn = midiMode(io.midiIn);
+            v.sync.midiOut = midiMode(io.midiOut);
+            v.sync.inPpqn = kIoSyncPpqnDataLibrary[(io.syncInPpqn < 6) ? io.syncInPpqn : 5].ppqn;
+            v.sync.outPpqn = kIoSyncPpqnDataLibrary[(io.syncOutPpqn < 6) ? io.syncOutPpqn : 5].ppqn;
+            v.sync.measure = rhythm.measure;
+            v.sync.role = io.sync.slaveMode ? 2 : (io.sync.masterMode ? 1 : 0);
+            const uint32_t pulse = io.sync.rxPulseLastTick;
+            v.sync.liveSync = ((pulse != 0) && ((now - pulse) < 150)) ? 1 : 0;
+            v.sync.liveMidi = (io.midi.rxClock && (io.midi.rxClockCount != 0) && ((now - io.midi.rxClockBeatStart) < 1500)) ? 1 : 0;
+            v.sync.tempo10 = static_cast<uint16_t>(rhythm.tempo * 10);
+            return true;
+        }
+        case panel::KIND_EFFECT: {
+            const uint8_t n = (menu == EFFECT_1_MENU) ? 1 : 0;
+            const Effect& e = effect[n];
+            snprintf(v.title, sizeof(v.title), "EFFECT %u", static_cast<unsigned>(n + 1));
+            trimmed(v.name1, sizeof(v.name1), kEffectTypeDataLibrary[(e.type < kSubEffectLibrarySize) ? e.type : 0].nameLongR);
+            fillEffect(e, beatMs, v.effect);
+            return true;
+        }
+        default:
+            return false;
+    }
+}
+
+void Controller::panel_buildFlow(panel::FlowView& v) {
+    /// @brief GLOBAL DSP view: both filters, both effects, reverb, EQ, MIX and the ten LFOs.
+
+    panel::clearFlowView(v);
+    const float beatMs = 60000.0f / static_cast<float>((rhythm.tempo > 0) ? rhythm.tempo : 120);
+    for (uint8_t n = 0; n < 2; n++) {
+        fillFilter(filter[n], v.filter[n]);
+        if (filter[n].type == FIL_OFF) v.filter[n].type = 0;  // "--": no filter selected
+        fillEffect(effect[n], beatMs, v.effect[n]);
+    }
+    fillReverb(reverb, v.reverb);
+    fillEq(eq, v.eq);
+    v.masterDb = mixer.masterMute ? -60.0f : dbOfGain(kNumberDataLibrary[mixer.masterVolume].powMultiplier);
+    v.ceilDb = dbOfGain(kMixerLimiterDataLibrary[mixer.limiter].data);
+    for (uint8_t n = 0; (n < kLfoLibrarySize) && (n < panel::kFlowLfoCount); n++) {
+        const Lfo& l = lfoLibrary[n];
+        panel::FlowLfo& o = v.lfo[n];
+        o.active = l.active ? 1 : 0;
+        o.invert = l.invert ? 1 : 0;
+        trimmed(o.rate, sizeof(o.rate), kLfoRateDataLibrary[l.rate].nameLongR);
+        o.table = lfo_table(l.type, o.tableLen);
+    }
+}
+
+void Controller::panel_aboutValues(char (*v)[20]) {
+    /// @brief GLOBAL ABOUT values (ControllerPanel.cpp draws them): firmware, base, processor,
+    /// audio, SD card (from the cached space: no FAT scan), SYNC IN / OUT, MIDI IN / OUT, CPU.
+
+    char a[12];
+    snprintf(v[0], 20, "%s V%u.%02u", kEditionName, static_cast<unsigned>(kVersionMajor), static_cast<unsigned>(kVersionMinor));
+    snprintf(v[1], 20, "RANDOMWAVES V1.01");
+    snprintf(v[2], 20, "STM32H723 550 MHZ");
+    snprintf(v[3], 20, "SGTL5000 44.1 KHZ");
+    if (sd.totalSpace > 0) {
+        const unsigned usedT = (static_cast<unsigned>(sd.usedSpace) * 10u + 512u) / 1024u;   // MiB -> tenths of GiB
+        const unsigned totalT = (static_cast<unsigned>(sd.totalSpace) * 10u + 512u) / 1024u;
+        snprintf(v[4], 20, "%u.%u / %u.%u GB", usedT / 10, usedT % 10, totalT / 10, totalT % 10);
+    } else {
+        snprintf(v[4], 20, "--");
+    }
+    const uint8_t syncIn = (io.syncIn < 3) ? io.syncIn : 0;
+    const uint8_t syncOut = (io.syncOut < 4) ? io.syncOut : 0;
+    trimmed(a, sizeof(a), kIoSyncInDataLibrary[syncIn].nameLongR);
+    if (syncIn == 0) snprintf(v[5], 20, "%s", a);
+    else snprintf(v[5], 20, "%.8s %u PPQN", a, static_cast<unsigned>(kIoSyncPpqnDataLibrary[(io.syncInPpqn < 6) ? io.syncInPpqn : 5].ppqn));
+    trimmed(a, sizeof(a), kIoSyncOutDataLibrary[syncOut].nameLongR);
+    if (syncOut == 0) snprintf(v[6], 20, "%s", a);
+    else snprintf(v[6], 20, "%.8s %u PPQN", a, static_cast<unsigned>(kIoSyncPpqnDataLibrary[(io.syncOutPpqn < 6) ? io.syncOutPpqn : 5].ppqn));
+    for (uint8_t k = 0; k < 2; k++) {
+        const uint8_t mode = (k == 0) ? io.midiIn : io.midiOut;
+        const uint8_t chan = (k == 0) ? io.midiInChannel : io.midiOutChannel;
+        trimmed(a, sizeof(a), kIoMidiModeDataLibrary[(mode < 4) ? mode : 0].nameLongR);
+        if ((mode == 0) || (mode >= 4)) snprintf(v[7 + k], 20, "%s", a);
+        else if (chan >= 16) snprintf(v[7 + k], 20, "%.10s OMNI", a);
+        else snprintf(v[7 + k], 20, "%.10s CH %u", a, static_cast<unsigned>((chan + 1) & 31));
+    }
+    snprintf(v[9], 20, "%u%%  PEAK %u%%", static_cast<unsigned>((cpuLoadPermille + 5) / 10), static_cast<unsigned>((cpuPeakPermille + 5) / 10));
+}

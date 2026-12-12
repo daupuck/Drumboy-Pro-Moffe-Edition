@@ -996,6 +996,29 @@ void Lcd::drawHLine(uint16_t x, uint16_t y, int16_t l) {
     }
 }
 
+void Lcd::drawColumn(uint16_t x, uint16_t y, const RGB16Color* colors, uint16_t n) {
+    if (muted) return;  // visuals mode: the normal UI must not draw over it
+    /// @brief Writes n pixels of individual colours into one column (x, y .. y + n - 1): one
+    /// address window, then a straight pixel stream. The center panel uses it to rewrite only the
+    /// rows that changed (from Randomwaves firmware V1.10).
+
+    if ((colors == nullptr) || (n == 0) || (x >= width) || (y >= height)) return;
+    if ((y + n) > height) n = height - y;
+    setAddressWindow(x, y, x, y + n - 1);
+    LCD_CS_LOW;
+    LCD_RS_DATA;
+    volatile uint32_t* dataReg = &(LCD_DATA_GPIO_Port->ODR);
+    volatile uint32_t* wrReg = &(LCD_WR_GPIO_Port->BSRR);
+    const uint32_t wrSet = LCD_WR_Pin;
+    const uint32_t wrReset = LCD_WR_Pin << 16U;
+    for (uint16_t i = 0; i < n; i++) {
+        *dataReg = colors[i];
+        *wrReg = wrReset;
+        *wrReg = wrSet;
+    }
+    LCD_CS_HIGH;
+}
+
 void Lcd::drawVLine(uint16_t x, uint16_t y, int16_t l) {
     if (muted) return;  // visuals mode: the normal UI must not draw over it
     /// @brief Draws a vertical line with clipping support.
