@@ -91,6 +91,10 @@ Center panel graphs, GLOBAL DSP view and ABOUT, SYNC panel, SWING, LOOP, PLUCK /
   incrementally; the test checks that erasing leaves a black screen and nothing is drawn off it.
   Both use the shared pixel-buffer union (no new RAM; DTCM 113 KB with the old styles' state gone).
   Flash 836/896 KB.
+- **10 classic-synth presets** in `Global/SynthPresets.h` (98 synth presets now), sorted in with the
+  others: BLADE RUNS (CS-80), DX7 UP (DX7 FM bass), HARP 2600 (ARP 2600 ring lead), JOOPITER
+  (Jupiter-8), JUNE-O 106 (Juno-106), MINI MOOSE (Minimoog), MS. TWENTY (MS-20), OBI-WAN X (OB-X),
+  PROFIT 5 (Prophet-5), TB-3PO (TB-303). Covered by the preset checks in `test_synth_voice.cpp`.
 - RAM: column tables and compose buffers in DTCM (`PANEL_RAM`, ~9.5 KB; DTCM 114/128 KB).
   Flash +30 KB (866/896 KB).
 - `Tests/test_panel.cpp`: every panel (and the DSP view) stays inside its area, an update equals a fresh draw, and

@@ -137,6 +137,7 @@ inline constexpr Preset kFactoryPresets[] = {
     {"BEE SWARM",  makeParams(pSAW, 50, 40, 0, 30, 100, 30, 100, 0, 20, pLRND, 0, 30, pPIT, 0, 30, 50, 100, 40, pBP)},   // buzzing jittery drone
     {"BELL TOWER", withFm(makeParams(pSIN, 100, 0, 0, 30, 30, 0, 0, 0, 0, pLTRI, 5, 0, pCUT, 0, 0, 85, 0, 85, pLP24), 8, 55, 60)}, // FM church bell (3.5:1)
     {"BIG FUZZ",   makeParams(pSQR, 35, 20, 40, 40, 80, 100, 20, 50, 0, pLTRI, 5, 0, pCUT, 0, 5, 50, 100, 20, pLP24)},   // fuzz bass
+    {"BLADE RUNS", withFilterAttack(makeParams(pSAW, 35, 20, 50, 60, 100, 10, 45, 0, 0, pLSIN, 4, 12, pPIT, 0, 55, 60, 90, 75, pLP12), 60)},  // CLASSIC: Yamaha CS-80 - Vangelis brass that swells and sings
     {"BLIP BLOOP", makeParams(pSIN, 70, 40, 60, 10, 20, 0, 0, 0, 0, pLSAW, 1, 50, pPIT, 1, 0, 25, 0, 15, pLP24)},        // pitch-drop blip
     {"BOOMSTICK",  makeParams(pSIN, 100, 0, 0, 30, 10, 20, 0, 0, 0, pLSAW, 1, 100, pPIT, 1, 0, 35, 0, 20, pLP24)},       // synth kick (pitch sweep)
     {"BRASS GOD",  makeParams(pSAW, 35, 15, 55, 45, 80, 30, 25, 0, 0, pLTRI, 5, 0, pCUT, 0, 45, 60, 80, 35, pLP24)},     // synth brass
@@ -155,6 +156,7 @@ inline constexpr Preset kFactoryPresets[] = {
     {"DIZZY BOT",  makeParams(pSQR, 55, 40, 20, 30, 80, 20, 0, 0, 0, pLSIN, 1, 50, pPIT, 0, 5, 50, 100, 20, pLP24)},     // fast-vibrato robot
     {"DRAGONROAR", makeParams(pSAW, 25, 55, 65, 40, 90, 90, 60, 70, 15, pLSIN, 6, 20, pPIT, 1, 20, 60, 70, 45, pLP24)},  // huge distorted bass/lead
     {"DX PIANO",   withFm(makeParams(pSIN, 100, 0, 0, 30, 50, 0, 15, 0, 0, pLTRI, 5, 0, pCUT, 0, 0, 70, 20, 40, pLP24), 1, 45, 35)}, // DX-style electric piano (1:1)
+    {"DX7 UP",     withFm(makeParams(pSIN, 70, 10, 20, 30, 50, 15, 0, 20, 0, pLTRI, 5, 0, pCUT, 0, 0, 45, 60, 20, pLP24), 1, 70, 20)},  // CLASSIC: Yamaha DX7 - punchy 80s FM bass (1:1)
     {"EARTHQUAKE", makeParams(pSIN, 40, 0, 10, 30, 80, 10, 0, 0, 0, pLTRI, 5, 0, pCUT, 0, 15, 50, 100, 25, pLP24)},      // clean sub bass
     {"EMPTY MIND", makeParams(pSAW, 35, 40, 60, 35, 50, 25, 0, 0, 0, pLTRI, 5, 0, pCUT, 0, 10, 50, 100, 13, pLP24)},     // the default sound
     {"EPIC MOVIE", makeParams(pSAW, 60, 5, 0, 30, 100, 0, 80, 0, 0, pLSIN, 3, 20, pPIT, 0, 70, 50, 100, 75, pLP12)},     // strings
@@ -166,11 +168,14 @@ inline constexpr Preset kFactoryPresets[] = {
     {"GLASS HARP", makeParams(pSIN, 90, 20, 0, 30, 30, 0, 10, 0, 0, pLSIN, 5, 10, pPIT, 0, 0, 85, 0, 85, pLP12)},        // glassy bell
     {"GOLD RUSH",  makeParams(pSAW, 70, 30, 40, 35, 70, 20, 60, 0, 0, pLSIN, 4, 15, pPIT, 0, 10, 60, 70, 45, pLP12)},    // bright detuned lead
     {"GONG SHOW",  withFm(makeParams(pSIN, 100, 0, 0, 30, 30, 0, 0, 0, 0, pLTRI, 5, 0, pCUT, 0, 0, 95, 0, 95, pLP24), 2, 70, 75)}, // gong (1.41:1, inharmonic)
+    {"HARP 2600",  withMod(makeParams(pSAW, 60, 45, 40, 40, 80, 20, 0, 0, 0, pLSIN, 3, 15, pPIT, 0, 5, 50, 90, 30, pLP24), kRing, 3, 45, 80)},  // CLASSIC: ARP 2600 - ring-modulated patch-cord lead
     {"HARP SEAL",  withPluck(makeParams(pSAW, 85, 0, 10, 30, 100, 0, 0, 0, 0, pLTRI, 5, 0, pCUT, 0, 0, 50, 100, 70, pLP12), 0, 42, 58)},  // harp: picked in the middle, soft, long
     {"HONKY BONK", makeParams(pSQR, 50, 15, 40, 30, 40, 10, 30, 0, 0, pLTRI, 5, 0, pCUT, 0, 0, 60, 0, 45, pLP24)},       // out-of-tune piano
     {"HYPERDRIVE", makeParams(pSAW, 40, 60, 80, 30, 80, 90, 50, 30, 0, pLSAW, 3, 50, pCUT, 1, 0, 50, 100, 25, pLP24)},   // aggressive driven lead
     {"ICE PALACE", withFm(makeParams(pSIN, 100, 0, 0, 30, 40, 0, 20, 0, 0, pLSIN, 5, 10, pPIT, 0, 0, 80, 0, 85, pLP24), 6, 35, 55)}, // crystal (2.76:1)
     {"JELLYFISH",  makeParams(pTRI, 45, 70, 30, 50, 100, 10, 30, 0, 0, pLSIN, 7, 40, pCUT, 0, 60, 60, 80, 80, pLP12)},   // wobbly soft pad
+    {"JOOPITER",   makeParams(pSAW, 50, 15, 25, 55, 100, 0, 75, 0, 0, pLTRI, 7, 15, pCUT, 0, 45, 60, 90, 70, pLP12)},  // CLASSIC: Roland Jupiter-8 - lush detuned poly pad
+    {"JUNE-O 106", makeParams(pSQR, 55, 25, 20, 40, 100, 0, 55, 30, 0, pLSIN, 6, 8, pPIT, 0, 20, 60, 85, 55, pLP24)},  // CLASSIC: Roland Juno-106 - chorused square pad
     {"KALIMBA",    withFm(makeParams(pSIN, 100, 0, 0, 30, 30, 0, 0, 0, 0, pLTRI, 5, 0, pCUT, 0, 0, 45, 0, 40, pLP24), 10, 25, 15)}, // thumb piano (5:1, short)
     {"KAZOO KING", makeParams(pSQR, 55, 60, 20, 30, 80, 40, 10, 0, 10, pLSIN, 4, 15, pPIT, 0, 10, 50, 100, 15, pBP)},    // kazoo
     {"KOTO KID",   withPluck(makeParams(pSAW, 100, 10, 0, 30, 70, 0, 0, 0, 0, pLSIN, 3, 18, pPIT, 1, 0, 50, 100, 60, pLP24), 9, 70, 45)},  // koto: bright pick with a little vibrato
@@ -179,15 +184,19 @@ inline constexpr Preset kFactoryPresets[] = {
     {"LOUNGE LIZ", makeParams(pTRI, 55, 10, 30, 40, 70, 10, 25, 0, 0, pLSIN, 6, 15, pLEV, 0, 5, 75, 30, 55, pLP24)},     // electric piano with a little tremolo
     {"MEGA FOLD",  withMod(makeParams(pSIN, 45, 35, 40, 30, 70, 30, 0, 50, 0, pLSIN, 3, 30, pCUT, 0, 0, 50, 100, 20, pLP24), kFold, 5, 95, 100)},  // folded bass with a sub, LFO on the filter
     {"METAL GURU", withFm(makeParams(pSIN, 100, 0, 0, 30, 20, 30, 0, 0, 10, pLTRI, 5, 0, pCUT, 0, 0, 40, 0, 40, pHP), 8, 90, 30)}, // metallic hit (3.5:1, deep)
+    {"MINI MOOSE", makeParams(pSAW, 28, 35, 55, 30, 70, 45, 20, 70, 0, pLTRI, 5, 0, pCUT, 0, 0, 50, 100, 15, pLP24)},  // CLASSIC: Minimoog Model D - fat ladder-filter bass
     {"MOON BASS",  makeParams(pTRI, 35, 30, 40, 30, 70, 30, 20, 50, 0, pLTRI, 5, 0, pCUT, 0, 5, 50, 90, 20, pLP24)},     // round warm bass
     {"MORDOR",     makeParams(pTRI, 30, 30, 20, 80, 100, 20, 60, 30, 0, pLSIN, 10, 20, pCUT, 0, 85, 70, 90, 90, pLP24)}, // dark pad
+    {"MS. TWENTY", makeParams(pSAW, 50, 90, 55, 35, 80, 85, 15, 0, 0, pLSIN, 3, 20, pCUT, 0, 0, 50, 90, 25, pLP12)},  // CLASSIC: Korg MS-20 - screaming overdriven filter
     {"NINJA STAR", makeParams(pSQR, 90, 30, 0, 30, 10, 0, 50, 0, 50, pLSAW, 1, 100, pCUT, 1, 0, 20, 0, 25, pHP)},        // swoosh
     {"NOODLE ARM", makeParams(pSAW, 50, 40, 30, 40, 90, 20, 30, 0, 0, pLSIN, 3, 25, pPIT, 0, 30, 50, 100, 40, pLP24)},   // wobbly slow lead
     {"NYLON NAP",  withPluck(makeParams(pSAW, 80, 0, 15, 30, 90, 0, 0, 0, 0, pLTRI, 5, 0, pCUT, 0, 0, 50, 100, 60, pLP24), 3, 28, 50)},  // nylon guitar: dark, round
+    {"OBI-WAN X",  makeParams(pSAW, 40, 10, 60, 40, 60, 20, 45, 0, 0, pLTRI, 5, 0, pCUT, 0, 5, 55, 70, 30, pLP12)},  // CLASSIC: Oberheim OB-X - big brass stab
     {"OCTOPUS",    makeParams(pSAW, 30, 80, 70, 30, 60, 30, 40, 0, 0, pLRND, 3, 40, pCUT, 0, 0, 50, 60, 30, pLP12)},     // squelchy random-filter bass
     {"PANIC BOT",  makeParams(pSQR, 60, 70, 0, 30, 60, 40, 0, 0, 0, pLSQR, 0, 90, pPIT, 0, 0, 50, 100, 15, pLP24)},      // alarm trill
     {"PEW PEW",    makeParams(pSQR, 80, 70, 0, 30, 30, 20, 0, 0, 0, pLSAW, 1, 100, pCUT, 1, 0, 30, 0, 20, pLP24)},       // laser zap
     {"PIXEL HERO", makeParams(pSQR, 100, 0, 0, 30, 50, 0, 0, 0, 0, pLTRI, 5, 0, pCUT, 0, 0, 50, 100, 5, pLP24)},         // chiptune square
+    {"PROFIT 5",   makeParams(pSAW, 30, 30, 65, 45, 70, 15, 30, 0, 0, pLTRI, 5, 0, pCUT, 0, 10, 60, 60, 40, pLP24)},  // CLASSIC: Sequential Prophet-5 - sweeping poly brass
     {"R2 DEEDOO",  makeParams(pSQR, 60, 50, 30, 30, 50, 20, 0, 0, 0, pLRND, 1, 60, pCUT, 0, 5, 50, 100, 20, pLP24)},     // sample & hold bleeps
     {"RING THING", withMod(makeParams(pSIN, 100, 0, 0, 30, 40, 0, 0, 0, 0, pLTRI, 5, 0, pCUT, 0, 0, 80, 0, 80, pLP24), kRing, 6, 100, 60)},  // ring-mod bell: inharmonic 2.76
     {"ROBO CHOIR", makeParams(pSAW, 55, 50, 0, 30, 100, 10, 70, 0, 0, pLSIN, 7, 15, pCUT, 0, 65, 50, 100, 70, pBP)},    // vocal-ish band-pass pad
@@ -202,6 +211,7 @@ inline constexpr Preset kFactoryPresets[] = {
     {"STEEL TOE",  withPluck(makeParams(pSAW, 100, 0, 0, 30, 100, 12, 0, 0, 0, pLTRI, 5, 0, pCUT, 0, 0, 50, 100, 65, pLP24), 6, 92, 66)},  // steel string: bright, rings long, a touch of drive
     {"STORMBORN",  makeParams(pSIN, 50, 70, 0, 30, 100, 0, 0, 0, 100, pLSIN, 8, 50, pCUT, 0, 80, 50, 100, 85, pBP)},    // wind
     {"SUNNY DAY",  makeParams(pTRI, 70, 10, 20, 30, 70, 0, 30, 0, 0, pLSIN, 5, 10, pLEV, 0, 15, 50, 90, 40, pLP12)},     // bright gentle keys
+    {"TB-3PO",     makeParams(pSAW, 15, 85, 85, 20, 35, 60, 0, 0, 0, pLTRI, 5, 0, pCUT, 0, 0, 45, 100, 10, pLP24)},  // CLASSIC: Roland TB-303 - deep squelchy acid
     {"THICC BASS", makeParams(pSAW, 30, 30, 50, 35, 60, 50, 40, 60, 0, pLTRI, 5, 0, pCUT, 0, 10, 50, 100, 15, pLP24)},   // fat detuned bass + sub
     {"TIN ROBOT",  withMod(makeParams(pSIN, 80, 30, 20, 30, 70, 20, 0, 0, 0, pLSQR, 1, 0, pCUT, 0, 0, 50, 100, 20, pLP12), kRing, 9, 70, 100)},  // robot voice: ring at 4x
     {"TOM TOM",    withPitchEnv(makeParams(pSIN, 100, 0, 0, 30, 20, 10, 0, 0, 5, pLTRI, 5, 0, pCUT, 0, 0, 45, 0, 35, pLP24), 25, 35)}, // synth tom
