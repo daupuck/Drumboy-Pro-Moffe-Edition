@@ -75,7 +75,7 @@ int main() {
                     CHECK(s / bar == t / bar, "stays in its bar m%u g%u %u%% t%u -> %u", measure, grid, pc, t, s);
                     if ((t % bar) % (2 * g) == 0) CHECK(s == t, "pair start fixed");
                     const uint16_t u = swing::unapply(s, g, off, bar);
-                    CHECK((u <= t) && (u + 2 >= t), "unapply(apply(t)) m%u g%u %u%% t%u -> %u -> %u", measure, grid, pc, t, s, u);
+                    CHECK((u <= t) && (static_cast<uint32_t>(u) + 2u >= t), "unapply(apply(t)) m%u g%u %u%% t%u -> %u -> %u", measure, grid, pc, t, s, u);
                     const uint16_t back = swing::unapply(static_cast<uint16_t>(t), g, off, bar);
                     CHECK(swing::apply(back, g, off, bar) <= t, "apply(unapply(t)) <= t");
                 }
