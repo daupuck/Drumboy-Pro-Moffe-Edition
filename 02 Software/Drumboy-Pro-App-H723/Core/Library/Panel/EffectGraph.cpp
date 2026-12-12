@@ -67,7 +67,7 @@ uint8_t EffectGraph::info(const View& v, char items[kInfoItems][kInfoItemLen]) c
     uint8_t n = 0;
     const EffectView& e = v.effect;
     snprintf(items[n++], kInfoItemLen, "%s", v.name1);
-    char t[40];
+    char t[kInfoItemLen];
     switch (e.type) {
         case FX_DELAY: snprintf(t, sizeof(t), "%d MS", (int)roundi(e.a)); break;
         case FX_CHORUS: {
@@ -81,7 +81,7 @@ uint8_t EffectGraph::info(const View& v, char items[kInfoItems][kInfoItemLen]) c
             snprintf(t, sizeof(t), "%s MS", f);
         } break;
         case FX_PHASER: {
-            char a[16], b[16];
+            char a[12], b[12];
             fmtHz(a, sizeof(a), fminf(e.a, e.b));
             fmtHz(b, sizeof(b), fmaxf(e.a, e.b));
             snprintf(t, sizeof(t), "%s - %s", a, b);
